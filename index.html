@@ -1,0 +1,2361 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Risparmio Guidato</title>
+<style>
+:root{--bg:#10131a;--card:#1a1f2b;--txt:#e8ecf2;--mut:#9aa3b2;--ok:#2fb36d;--warn:#f0a020;--bad:#e5484d;--blue:#3b82f6;--line:#2a3142}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:15px}
+header{padding:8px 12px;background:#0b0e14;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{margin:0;font-size:18px;color:var(--ok);letter-spacing:.5px}
+/* Barra menu compatta stile Excel */
+.excel-bar{display:flex;align-items:center;gap:2px;padding:4px 8px;background:#141923;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30;flex-wrap:wrap}
+.m-grp{position:relative}
+.m-btn{background:transparent;color:var(--txt);border:1px solid transparent;border-radius:5px;padding:6px 10px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:4px}
+.m-btn:hover,.m-grp.open .m-btn{background:#232b3d;border-color:var(--line)}
+.m-btn.active-sec{background:#1d4d33;color:#8ff0b7;border-color:var(--ok)}
+.m-drop{display:none;position:absolute;top:calc(100% + 3px);left:0;min-width:225px;background:#1a1f2b;border:1px solid #384259;border-radius:8px;box-shadow:0 10px 26px #000b;padding:5px;z-index:50}
+.m-grp.open .m-drop{display:block}
+.m-item{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:transparent;color:var(--txt);border:0;border-radius:5px;padding:8px 10px;font-size:13px;cursor:pointer}
+.m-item:hover{background:var(--blue);color:#fff}
+.m-item.on{background:#1d4d33;color:#8ff0b7;font-weight:700}
+.m-sep{height:1px;background:var(--line);margin:4px 0}
+.cur-sec-pill{margin-left:auto;font-size:12px;color:var(--mut);padding:4px 8px;background:#0f131b;border-radius:6px;border:1px solid var(--line)}
+main{padding:10px;max-width:760px;margin:auto}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+h2{font-size:17px;margin:4px 0 10px}h3{font-size:15px;margin:6px 0}
+button{background:#2a3142;color:var(--txt);border:0;border-radius:8px;padding:9px 12px;font-size:14px;cursor:pointer}
+button.pri{background:var(--blue)}button.ok{background:var(--ok)}button.bad{background:var(--bad)}button.sm{padding:5px 8px;font-size:12px}
+nav button.on{background:var(--ok)}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:8px}
+input,select{width:100%;padding:9px;border-radius:8px;border:1px solid var(--line);background:#0f131b;color:var(--txt);font-size:15px;margin-top:3px;font-family:inherit}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.kv{display:flex;justify-content:space-between;padding:5px 0}
+.big{font-size:20px;font-weight:700}
+.mut{color:var(--mut);font-size:12px}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:10px;margin-left:4px}
+.t-ok{background:#1d4d33;color:#8ff0b7}.t-warn{background:#5a3d0a;color:#ffd38a}.t-bad{background:#5a1a1d;color:#ffb3b5}.t-blue{background:#1c3460;color:#a9c8ff}
+.it{border-left:4px solid var(--line);padding-left:8px}
+.it.ok{border-color:var(--ok)}.it.warn{border-color:var(--warn)}.it.bad{border-color:var(--bad)}.it.blue{border-color:var(--blue)}
+.day{cursor:pointer}.day .arr{display:inline-block;width:16px}
+.det{padding:0 0 6px 16px}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 14px;border-radius:8px;display:none;z-index:20;max-width:90%}
+dialog{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;width:min(420px,92%)}
+dialog::backdrop{background:#0009}
+
+.bar{height:9px;background:#0f131b;border-radius:6px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--ok)}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+#syncBadge{cursor:pointer;margin:0;padding:5px 10px;font-size:12px}
+.code-box{font-family:monospace;font-size:17px;font-weight:700;letter-spacing:1px;text-align:center;background:#0b0e14;border:1px dashed var(--ok);padding:10px;border-radius:8px;color:var(--ok);user-select:all}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.kpi{background:#0f131b;border:1px solid var(--line);border-radius:8px;padding:10px}
+.kpi .lbl{font-size:12px;color:var(--mut)}
+.kpi .val{font-size:18px;font-weight:700;margin-top:4px}
+.donut-wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:center;padding:8px 0}
+.legend{flex:1;min-width:210px}
+.leg-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #1f2533;font-size:13px}
+.leg-row:last-child{border:0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+.chart-svg{width:100%;height:auto;display:block;overflow:visible}
+</style>
+</head>
+<body>
+<header>
+  <h1>RISPARMIO GUIDATO</h1>
+  <span id="syncBadge" class="tag t-warn" onclick="openSyncPanel()">☁️ Attiva Cloud Automatico</span>
+</header>
+<!-- BARRA MENU COMPATTA STILE EXCEL -->
+<div class="excel-bar" id="excelBar">
+  <div class="m-grp">
+    <button type="button" class="m-btn" data-menu="file">📁 File / Dati ▾</button>
+    <div class="m-drop">
+      <button type="button" class="m-item" onclick="openSyncPanel()"><span>☁️ Sincronizzazione Cloud</span></button>
+      <div class="m-sep"></div>
+      <button type="button" class="m-item" onclick="exportBackupNow()"><span>💾 Scarica Backup Sicurezza (JSON)</span></button>
+      <button type="button" class="m-item" onclick="$('imp').click()"><span>📂 Ripristina / Importa Backup</span></button>
+      <div class="m-sep"></div>
+      <button type="button" class="m-item" onclick="switchSec('gest','⚙️ Gestione & Impostazioni')"><span>⚙️ Impostazioni, Categorie e Reset</span></button>
+    </div>
+  </div>
+
+  <div class="m-grp">
+    <button type="button" class="m-btn active-sec" data-menu="mov">📋 Movimenti ▾</button>
+    <div class="m-drop">
+      <button type="button" class="m-item on" data-s="sit" onclick="switchSec('sit','🏠 Situazione')"><span>🏠 Situazione e Riepilogo</span></button>
+      <button type="button" class="m-item" data-s="fatte" onclick="switchSec('fatte','💸 Spese fatte')"><span>💸 Spese fatte</span></button>
+      <button type="button" class="m-item" data-s="dapagare" onclick="switchSec('dapagare','📅 Da pagare')"><span>📅 Da pagare (Scadenze)</span></button>
+      <button type="button" class="m-item" data-s="entrate" onclick="switchSec('entrate','💰 Entrate')"><span>💰 Entrate (Pensione, TFR...)</span></button>
+    </div>
+  </div>
+
+  <div class="m-grp">
+    <button type="button" class="m-btn" data-menu="pat">🏦 Patrimonio & Crediti ▾</button>
+    <div class="m-drop">
+      <button type="button" class="m-item" data-s="patrimonio" onclick="switchSec('patrimonio','🏛️ Fondo Iniziale & Patrimonio')"><span>🏛️ Fondo Iniziale & Saldi (Contanti/Banca)</span></button>
+      <button type="button" class="m-item" data-s="prestiti" onclick="switchSec('prestiti','🤝 Prestiti Fuori Cassa')"><span>🤝 Prestiti Personali Fuori Cassa</span></button>
+      <button type="button" class="m-item" data-s="fondi" onclick="switchSec('fondi','🐷 Fondi di Accantonamento')"><span>🐷 Fondi di Accantonamento</span></button>
+    </div>
+  </div>
+
+  <div class="m-grp">
+    <button type="button" class="m-btn" data-menu="ana">📊 Analisi ▾</button>
+    <div class="m-drop">
+      <button type="button" class="m-item" data-s="budget" onclick="switchSec('budget','🔮 Stima Budget Futuro')"><span>🔮 Stima Budget Futuro (Spese Fisse)</span></button>
+      <button type="button" class="m-item" data-s="stat" onclick="switchSec('stat','📊 Statistiche e Grafici')"><span>📊 Statistiche e Grafici</span></button>
+    </div>
+  </div>
+
+  <span class="cur-sec-pill" id="curSecLbl">🏠 Situazione</span>
+</div>
+<main>
+
+<!-- SITUAZIONE -->
+<section id="sit" class="on">
+  <div class="card" id="sitBox"></div>
+  <div class="card" id="sitBudgetBox"></div>
+  <div class="card" id="sitPatBox"></div>
+  <div class="card"><h3>Prossimi pagamenti prima della prossima entrata</h3><div id="sitNext"></div></div>
+</section>
+
+<!-- FONDO INIZIALE, PRELIEVI & RIEPILOGO PATRIMONIALE -->
+<section id="patrimonio">
+  <div class="card" id="patSummaryBox"></div>
+
+  <div class="card">
+    <h2>🏧 1. Conti (Posta / UniCredit) e Prelievi in Contanti per Spese</h2>
+    <div class="mut" style="margin-bottom:10px;line-height:1.45">
+      Qui gestisci i saldi rimasti su <b>Posta</b> e <b>UniCredit</b> e i <b>Prelievi in contanti dalle entrate effettive</b>.<br>
+      Quando prelevi i <b>100 € da Posta</b> o i <b>28 € da UniCredit</b>, premi <b>“🏧 Preleva in Contanti”</b>: il saldo della carta scende a zero e quei contanti si aggiungono subito alla tua <b>Cassa Operativa per le spese</b>!
+    </div>
+    <div id="accountsBox" style="margin-bottom:14px"></div>
+
+    <h3>Registra un nuovo Prelievo in Contanti (per la Cassa Spese)</h3>
+    <form id="wdForm">
+      <div class="grid">
+        <label>Da dove prelevi i contanti?
+          <select name="from">
+            <option value="posta">🏤 Da Posta (scala il saldo Posta)</option>
+            <option value="unicredit">🏦 Da UniCredit (scala il saldo UniCredit)</option>
+            <option value="entrate">💰 Da Entrate effettive (Pensione / TFR / Altro)</option>
+          </select>
+        </label>
+        <label>Importo prelevato €<input name="amount" inputmode="decimal" required placeholder="es. 100,00"></label>
+      </div>
+      <div class="grid">
+        <label>Data prelievo<input name="date" type="date" required></label>
+        <label>Descrizione / Nota<input name="name" placeholder="es. Prelievo Postamat"></label>
+      </div>
+      <button class="ok" type="submit">🏧 Aggiungi Prelievo alla Cassa Spese</button>
+    </form>
+
+    <hr style="border-color:var(--line);margin:14px 0">
+    <div class="kv"><span>Totale Contanti Prelevati per le Spese</span><span class="big pos" id="wdTotTxt">0,00 €</span></div>
+    <div id="wdList" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h2>🔒 2. Contanti Precedenti (Gestiti Separatamente)</h2>
+    <div class="mut" style="margin-bottom:10px;line-height:1.45">
+      Questi sono i <b>contanti che possedevi già prima</b> delle entrate attuali (Pensione e TFR).<br>
+      Sono tenuti <b>separati</b> dalla Cassa Spese operativa (così per le spese usi solo i contanti prelevati dalle entrate), ma sommati alla Cassa Spese formano il tuo <b>Totale Contanti in mano (2.340,00 €)</b> e il tuo <b>Patrimonio complessivo</b>.
+    </div>
+    <div id="priorCashBox" style="margin-bottom:12px"></div>
+    <details style="margin-top:8px">
+      <summary style="cursor:pointer;color:var(--blue);font-weight:600;font-size:13px">➕ Aggiungi un'altra voce al Fondo Precedente (opzionale)</summary>
+      <form id="initFundForm" style="margin-top:10px">
+        <div class="grid">
+          <label>Descrizione voce preesistente<input name="name" required placeholder="es. Altri risparmi preesistenti"></label>
+          <label>Importo €<input name="amount" inputmode="decimal" required placeholder="0,00"></label>
+        </div>
+        <div class="grid">
+          <label>Data di riferimento<input name="date" type="date" required></label>
+          <label>Collocazione
+            <select name="channel">
+              <option value="cash">💵 Contanti Precedenti (separati)</option>
+              <option value="bank">🏦 Banca / Carte</option>
+            </select>
+          </label>
+        </div>
+        <label>Note facoltative<input name="note" placeholder="es. Disponibilità preesistente"></label>
+        <button class="pri" type="submit">➕ Aggiungi al Fondo Precedente</button>
+      </form>
+    </details>
+    <div id="initFundList" style="margin-top:8px"></div>
+  </div>
+</section>
+
+<!-- PRESTITI PERSONALI FUORI CASSA -->
+<section id="prestiti">
+  <div class="card">
+    <h2>🤝 Prestiti Personali Fuori Cassa</h2>
+    <div class="mut" style="margin-bottom:10px;line-height:1.45">
+      Gestione dinamica dei crediti personali: <b>non</b> sono conteggiati come spese né come nuove entrate, ma fanno parte del <b>Patrimonio complessivo</b>. Quando ricevi una restituzione, aumenta la liquidità e diminuisce il credito residuo.
+    </div>
+    <div id="loanKpiBox" class="kpi-grid"></div>
+  </div>
+
+  <div class="card">
+    <h2>Nuova registrazione (Prestito o Restituzione)</h2>
+    <form id="loanForm">
+      <div class="grid">
+        <label>Nome della persona
+          <input name="person" list="loanPersonsList" required placeholder="Scrivi un nome qualsiasi...">
+          <datalist id="loanPersonsList"></datalist>
+        </label>
+        <label>Tipo di operazione
+          <select name="type" id="loanTypeSel">
+            <option value="loan">📤 Nuovo Prestito erogato</option>
+            <option value="repay">📥 Restituzione ricevuta (parziale/totale)</option>
+          </select>
+        </label>
+      </div>
+      <div class="grid">
+        <label>Importo €<input name="amount" inputmode="decimal" required placeholder="0,00"></label>
+        <label>Data<input name="date" type="date" required></label>
+      </div>
+      <label id="loanCashWrap">Effetto sulla liquidità (Cassa)
+        <select name="affectCash" id="loanCashSel">
+          <option value="0">Fuori cassa / Preesistente (non scala la liquidità attuale)</option>
+          <option value="1">Prelevato dalla liquidità attuale (scala il saldo disponibile)</option>
+        </select>
+      </label>
+      <label>Note facoltative<input name="note" placeholder="es. Prestito contanti, acconto restituzione..."></label>
+      <button class="pri" type="submit">Salva registrazione</button>
+    </form>
+  </div>
+
+  <div id="loanPersonsContainer"></div>
+</section>
+
+<!-- SPESE FATTE -->
+<section id="fatte">
+  <div class="card">
+    <h2>Nuova spesa fatta</h2>
+    <form id="spForm">
+      <div class="grid">
+        <label>Importo €<input name="amount" inputmode="decimal" required></label>
+        <label>Data<input name="date" type="date" required></label>
+      </div>
+      <label>Categoria<select name="category" class="catSel"></select></label>
+      <label>Nota (facoltativa)<input name="name" placeholder="es. supermercato"></label>
+      <button class="pri" type="submit">Aggiungi</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="grid">
+      <label>Mese<input type="month" id="fMonth"></label>
+      <label>Categoria<select id="fCat"></select></label>
+    </div>
+    <div class="kv"><span>Totale periodo</span><b id="fTot"></b></div>
+    <div id="days"></div>
+  </div>
+</section>
+
+<!-- DA PAGARE -->
+<section id="dapagare">
+  <div class="card">
+    <h2>Nuova scadenza / ricorrenza</h2>
+    <form id="ruleForm">
+      <label>Nome<input name="name" required placeholder="es. Energia, Telefono"></label>
+      <div class="grid">
+        <label>Importo €<input name="amount" inputmode="decimal" required></label>
+        <label>Prima scadenza<input name="start" type="date" required></label>
+      </div>
+      <label>Periodo
+        <select name="period" required>
+          <option value="once">Solo una volta</option>
+          <option value="daily">Giornaliero</option>
+          <option value="weekly">Settimanale</option>
+          <option value="fortnight">Ogni 2 settimane</option>
+          <option value="15days">Quindicinale (15gg)</option>
+          <option value="monthly" selected>Mensile</option>
+          <option value="2months">Ogni 2 mesi</option>
+          <option value="quarterly">Trimestrale</option>
+          <option value="4months">Ogni 4 mesi</option>
+          <option value="halfyear">Semestrale</option>
+          <option value="yearly">Annuale</option>
+        </select>
+      </label>
+      <div class="grid">
+        <label>Categoria<select name="category" class="catSel"></select></label>
+        <label>Priorità<select name="priority"><option value="1">Necessaria</option><option value="0">Facoltativa</option></select></label>
+      </div>
+      <label>Ultima scadenza (facoltativa)<input name="end" type="date"></label>
+      <div class="grid">
+        <label>Accantona per questa spesa<select name="fund"><option value="0">No</option><option value="1">Sì, crea un fondo</option></select></label>
+        <label>Margine % (bollette variabili)<input name="margin" inputmode="decimal" value="0"></label>
+      </div>
+      <div class="grid">
+        <label>Già messo da parte €<input name="fundStart" inputmode="decimal" value="0"></label>
+        <div></div>
+      </div>
+      <button class="pri" type="submit">Aggiungi</button>
+    </form>
+  </div>
+  <div class="card">
+    <label>Periodo da visualizzare
+      <select id="vPer">
+        <option value="next">Fino alla prossima entrata</option>
+        <option value="7">Prossimi 7 giorni</option>
+        <option value="15">Prossimi 15 giorni</option>
+        <option value="30" selected>Prossimi 30 giorni</option>
+        <option value="60">Prossimi 60 giorni</option>
+        <option value="90">Prossimi 90 giorni</option>
+        <option value="180">Prossimi 6 mesi</option>
+        <option value="365">Prossimi 12 mesi</option>
+        <option value="month">Mese corrente</option>
+        <option value="custom">Intervallo personalizzato</option>
+      </select>
+    </label>
+    <div class="grid" id="vCustom" style="display:none">
+      <label>Dal<input type="date" id="vFrom"></label>
+      <label>Al<input type="date" id="vTo"></label>
+    </div>
+  </div>
+  <div class="card"><h3>🔴 Scadute <span id="totBad" class="mut"></span></h3><div id="lBad"></div></div>
+  <div class="card"><h3>🟠 Oggi e prossimi 7 giorni <span id="totWarn" class="mut"></span></h3><div id="lWarn"></div></div>
+  <div class="card"><h3>🔵 Successive <span id="totBlue" class="mut"></span></h3><div id="lBlue"></div></div>
+  <div class="card"><div class="kv"><span>Totale da uscire (scadute + periodo)</span><b id="totAll"></b></div></div>
+</section>
+
+<!-- FONDI -->
+<section id="fondi">
+  <div class="card">
+    <h2>Fondi di accantonamento</h2>
+    <div class="kv"><span>Totale accantonato</span><span class="big" id="fdTot"></span></div>
+    <div class="kv"><span>Quota mensile da mettere da parte ora</span><b id="fdMonth"></b></div>
+    <div class="kv"><span>Quota mensile normale (in regola)</span><b id="fdNorm"></b></div>
+    <label style="margin-top:8px">Accantonamento automatico
+      <select id="fdAuto"><option value="1">Sì: a ogni entrata incassata versa le quote</option><option value="0">No: verso io manualmente</option></select>
+    </label>
+    <div class="mut">Gli accantonamenti non sono spese: restano nel saldo reale, ma vengono tolti dal denaro disponibile. Per creare un fondo, attiva “Accantona” in una ricorrenza.</div>
+  </div>
+  <div id="fdList"></div>
+</section>
+
+<!-- ENTRATE -->
+<section id="entrate">
+  <div class="card">
+    <h2>Nuova entrata effettiva</h2>
+    <div class="mut" style="margin-bottom:8px">
+      Le entrate effettive (Pensione, TFR, ecc.) rappresentano i tuoi redditi reali. Per la <b>gestione delle spese</b> contano i <b>Contanti prelevati</b> (gestibili da <i>Patrimonio & Crediti → Prelievi</i> o scegliendo qui dove accreditare l'entrata).
+    </div>
+    <form id="inForm">
+      <label>Nome<input name="name" required placeholder="Pensione, TFR, Bonus..."></label>
+      <div class="grid">
+        <label>Importo €<input name="amount" inputmode="decimal" required></label>
+        <label>Data<input name="date" type="date" required></label>
+      </div>
+      <div class="grid">
+        <label>Stato<select name="done"><option value="0">Prevista</option><option value="1" selected>Incassata</option></select></label>
+        <label>Destinazione (quando incassata)
+          <select name="dest">
+            <option value="history">📊 Solo storico Entrate (prelievo registrato a parte)</option>
+            <option value="cash">💵 Prelevata tutta in Contanti (entra in Cassa Spese)</option>
+            <option value="posta">🏤 Accredita su Posta (+ saldo Posta)</option>
+            <option value="unicredit">🏦 Accredita su UniCredit (+ saldo UniCredit)</option>
+          </select>
+        </label>
+      </div>
+      <button class="pri" type="submit">Aggiungi</button>
+    </form>
+  </div>
+  <div class="card"><h3>Entrate effettive registrate</h3><div id="inList"></div></div>
+</section>
+
+<!-- STATISTICHE E GRAFICI -->
+<section id="stat">
+  <div class="card">
+    <div class="grid">
+      <label>Periodo di analisi
+        <select id="stRange">
+          <option value="month" selected>Mese selezionato</option>
+          <option value="3m">Ultimi 3 mesi</option>
+          <option value="6m">Ultimi 6 mesi</option>
+          <option value="year">Anno corrente</option>
+          <option value="all">Tutto lo storico</option>
+        </select>
+      </label>
+      <label id="stMonthWrap">Mese di riferimento
+        <input type="month" id="stMonth">
+      </label>
+    </div>
+    <div id="stKpi" class="kpi-grid" style="margin-top:6px"></div>
+  </div>
+
+  <div class="card">
+    <h2>🍩 Ripartizione Spese per Categoria</h2>
+    <div id="stDonut"></div>
+  </div>
+
+  <div class="card">
+    <h2>📊 Confronto Mensile: Entrate vs Spese (ultimi 6 mesi)</h2>
+    <div id="stMonthlyBars"></div>
+  </div>
+
+  <div class="card">
+    <h2>📈 Andamento Giornaliero delle Spese (nel mese)</h2>
+    <div id="stDailyTrend"></div>
+  </div>
+
+  <div class="card">
+    <h2>🎯 Necessarie vs Facoltative & Top 5 Spese</h2>
+    <div id="stPriorityAndTop"></div>
+  </div>
+</section>
+
+<!-- STIMA BUDGET FUTURO & SPESE FISSE -->
+<section id="budget">
+  <div class="card" id="budgetHeroBox"></div>
+  <div class="card">
+    <h2>📋 Quanto pesano le tue Spese Fisse ogni mese</h2>
+    <div class="mut" style="margin-bottom:8px;line-height:1.45">
+      Le spese che paghi ogni 4 o 6 mesi (come Assicurazione, Gas e Acqua) vengono divise per i mesi di durata: così sai esattamente <b>quanto mettere da parte ogni mese</b> per non avere mai sorprese.
+    </div>
+    <div id="budgetFixedList"></div>
+  </div>
+  <div class="card">
+    <h2>⚖️ Confronto Chiaro: Con TFR vs Solo Pensione</h2>
+    <div id="budgetCompareBox"></div>
+  </div>
+  <div class="card">
+    <h2>📅 Proiezione Mese per Mese (Dicembre 2026 – Dicembre 2027)</h2>
+    <div class="mut" style="margin-bottom:8px;line-height:1.45">
+      Qui vedi per ogni mese le entrate previste, le scadenze reali che cadono in quel mese e quanto ti resta. Nota come i fondi mensili per Assicurazione, Gas e Acqua assorbono i picchi.
+    </div>
+    <div id="budgetTimelineBox"></div>
+  </div>
+</section>
+
+<!-- GESTIONE -->
+<section id="gest">
+  <!-- SINCRONIZZAZIONE AUTOMATICA ISTANTANEA CON PAROLA SEGRETA -->
+  <div class="card" id="cloudCard" style="border-color:var(--ok)">
+    <h2>☁️ Sincronizzazione Automatica (PC ↔ Telefonino)</h2>
+    <div class="mut" style="margin-bottom:10px;line-height:1.4">
+      Scegli tu una <b>Parola o Codice Segreto personale</b> (ad esempio: <code>mario-risparmio-2026</code>) e scrivila uguale sul PC e sul Telefonino.<br>
+      Da quel momento, <b>ogni volta che aggiungi o modifichi una spesa, si sincronizzerà da sola in automatico</b>!
+    </div>
+
+    <!-- Stato non ancora collegato -->
+    <div id="syncSetupBox">
+      <label>Scrivi una tua Parola Segreta (minimo 5 caratteri, inventala tu e usa la stessa su PC e Telefono):
+        <input id="syncCodeInput" placeholder="es. saslv-risparmio-99" style="font-size:16px;font-weight:600">
+      </label>
+      <div class="btns">
+        <button class="ok" type="button" onclick="activateSecretWord()">🚀 Attiva Sincronizzazione Automatica</button>
+        <button class="sm" type="button" onclick="generateRandomWord()">🎲 Genera codice casuale</button>
+      </div>
+    </div>
+
+    <!-- Stato collegato -->
+    <div id="syncActiveBox" style="display:none">
+      <div class="mut" style="margin-bottom:4px">La tua Parola Segreta attiva (scrivila uguale sul telefonino e sugli altri PC):</div>
+      <div class="code-box" id="syncCodeDisplay"></div>
+      <div class="kv" style="margin-top:8px"><span>Stato sincronizzazione</span><b class="pos" id="syncStateTxt">Attiva (100% automatica)</b></div>
+      <div class="kv"><span>Ultimo aggiornamento Cloud</span><b id="syncTimeTxt">—</b></div>
+      <div class="btns" style="margin-top:10px">
+        <button class="sm pri" type="button" onclick="copySyncCode()">📋 Copia Parola Segreta</button>
+        <button class="sm ok" type="button" onclick="cloudPullNow(true)">🔄 Scarica dal Cloud ora</button>
+        <button class="sm" type="button" onclick="cloudPushNow(true)">⬆️ Invia questi dati al Cloud</button>
+        <button class="sm bad" type="button" onclick="disconnectCloudRoom()">Cambia / Scollega</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card"><h2>Ricorrenze</h2><div id="ruleList"></div></div>
+  <div class="card">
+    <h2>Categorie</h2>
+    <form id="catForm" class="btns"><input name="c" placeholder="Nuova categoria" style="flex:1" required><button class="pri">Aggiungi</button></form>
+    <div id="catList"></div>
+  </div>
+  <div class="card">
+    <h2>Budget</h2>
+    <form id="setForm">
+      <div class="grid">
+        <label>Saldo iniziale €<input name="start" inputmode="decimal"></label>
+        <label>Alimentari a settimana €<input name="food" inputmode="decimal"></label>
+        <label>Cuscinetto €<input name="cushion" inputmode="decimal"></label>
+        <label>Orizzonte senza entrate (giorni)<input name="horizon" inputmode="numeric"></label>
+      </div>
+      <button class="pri">Salva impostazioni</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Backup manuale, importazione e reset</h2>
+    <div class="btns">
+      <button id="exp" class="ok">Esporta backup JSON</button>
+      <button id="impB">Importa backup</button>
+      <input type="file" id="imp" accept=".json,application/json" style="display:none">
+      <button id="reset" class="bad">Reset totale</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<div id="toast"></div>
+
+<script>
+const KEY='risparmioGuidato_v3';
+const SYNC_KEY='risparmioGuidato_secretWord';
+// Bucket KV pubblico gratuito con CORS aperto anche per file:// locali
+const KV_BUCKET='RgSync98421753';
+const $=id=>document.getElementById(id);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date());
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const dateOK=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')&&!isNaN(parse(s));
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const diffDays=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const eur=v=>(Math.round(v*100)/100).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const cash=v=>{const n=Number(String(v).replace(/\s|€/g,'').replace(',','.'));if(!isFinite(n)||n<0)throw Error('Importo non valido.');return Math.round(n*100)/100};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtD=s=>parse(s).toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+function say(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>e.style.display='none',3200)}
+
+const PERIODS={
+  daily:{every:1,unit:'days',label:'Giornaliero'},
+  weekly:{every:1,unit:'weeks',label:'Settimanale'},
+  fortnight:{every:2,unit:'weeks',label:'Ogni 2 settimane'},
+  '15days':{every:15,unit:'days',label:'Quindicinale (15gg)'},
+  monthly:{every:1,unit:'months',label:'Mensile'},
+  '2months':{every:2,unit:'months',label:'Ogni 2 mesi'},
+  quarterly:{every:3,unit:'months',label:'Trimestrale'},
+  '4months':{every:4,unit:'months',label:'Ogni 4 mesi'},
+  halfyear:{every:6,unit:'months',label:'Semestrale'},
+  yearly:{every:1,unit:'years',label:'Annuale'}
+};
+const periodLabel=r=>{for(const k in PERIODS){const p=PERIODS[k];if(p.every==r.every&&p.unit==r.unit)return p.label}return 'Ogni '+r.every+' '+({days:'giorni',weeks:'settimane',months:'mesi',years:'anni'}[r.unit]||r.unit)};
+
+const DEF_CATS=['Alimentari','Casa','Bollette','Trasporti','Salute','Abbonamenti','Rate','Varie'];
+function blank(){return{expense:[],income:[],rules:[],cats:DEF_CATS.map(n=>({name:n,archived:false})),moves:[],withdrawals:[],initialFunds:[],loans:[],patrimonioV3:false,settings:{start:0,priorCash:1149,posta:8,unicredit:3,cashOnHand:1940,food:150,cushion:250,horizon:7,autoFund:true},updatedAt:0}}
+let D;
+function load(){try{D=JSON.parse(localStorage.getItem(KEY))||null}catch{D=null}
+  if(!D){D=blank();try{const old=JSON.parse(localStorage.getItem('risparmioGuidato')||'null');if(old)D=normalize(old)}catch{}}
+  D=normalize(D)}
+function normalize(x){const b=blank();x={...b,...x};x.settings={...b.settings,...(x.settings||{})};
+  x.updatedAt=+x.updatedAt||0;
+  x.expense=(x.expense||[]).map(e=>({id:e.id||uid(),name:e.name||'',amount:+e.amount||0,date:e.date||today(),category:e.category||'Varie',priority:e.priority??1,done:!!e.done,paidDate:e.paidDate||(e.done?e.date:''),paidAmount:e.paidAmount??(e.done?e.amount:null),ruleId:e.ruleId||null,noPaidDate:e.done&&!e.paidDate}));
+  x.income=(x.income||[]).map(i=>({id:i.id||uid(),name:i.name||'Entrata',amount:+i.amount||0,date:i.date||today(),done:!!i.done,dest:i.dest||'history'}));
+  x.rules=(x.rules||[]).map(r=>({active:true,end:'',fund:false,margin:0,...r,id:r.id||uid(),every:+r.every||1,unit:r.unit||'months'}));
+  x.moves=(x.moves||[]).map(m=>({...m,id:m.id||uid(),amount:+m.amount||0}));
+  x.withdrawals=(x.withdrawals||[]).map(w=>({id:w.id||uid(),name:w.name||'Prelievo contanti',amount:+w.amount||0,date:w.date||today(),from:w.from||'entrate'}));
+  x.initialFunds=(x.initialFunds||[]).map(f=>({id:f.id||uid(),name:f.name||'Disponibilità preesistente',amount:+f.amount||0,date:f.date||today(),channel:f.channel==='cash'?'cash':'bank',note:f.note||''}));
+  x.loans=(x.loans||[]).map(l=>({id:l.id||uid(),person:String(l.person||'Persona').trim(),type:l.type==='repay'?'repay':'loan',amount:+l.amount||0,date:l.date||today(),affectCash:l.affectCash!==undefined?!!l.affectCash:(l.type==='repay'),note:l.note||''}));
+  x.cats=(x.cats||[]).map(c=>typeof c=='string'?{name:c,archived:false}:c);
+  const used=new Set([...x.expense,...x.rules].map(e=>e.category));used.forEach(n=>{if(n&&!x.cats.some(c=>c.name==n))x.cats.push({name:n,archived:true})});
+
+  // Ripartenza pulita da Dicembre 2026: elimina tutta la gestione di novembre e imposta entrate base (Pensione 1.123€ + 12 rate TFR 725€) e spese fisse
+  if(!x.ripartenzaDic2026_v1){
+    x.patrimonioV3=true;
+    x.foodSplitV4=true;
+    x.ripartenza21Nov=true;
+    x.ripartenza21Nov_b=true;
+    x.ripartenzaDic2026_v1=true;
+
+    // Elimina tutta la gestione di novembre 2026 (spese, entrate, prelievi, movimenti fondi e vecchie ricorrenze)
+    x.expense=(x.expense||[]).filter(e=>(e.paidDate||e.date)>='2026-12-01' && !String(e.id||'').startsWith('exp_init_'));
+    x.income=(x.income||[]).filter(i=>i.date>='2026-12-01' && i.id!=='inc_pensione_1123' && i.id!=='inc_tfr_725');
+    x.withdrawals=(x.withdrawals||[]).filter(w=>w.date>='2026-12-01' && w.id!=='w_init_1600' && w.id!=='w_init_117');
+    x.moves=(x.moves||[]).filter(m=>m.date>='2026-12-01');
+    x.rules=[];
+
+    x.settings.start=0;
+    x.settings.cushion=250;
+    if(!x.settings.food || x.settings.food===75)x.settings.food=150;
+    x.settings.autoFund=true;
+
+    // Entrate base da Dicembre 2026: Pensione (1.123€/mese) + Rimborso TFR (725€/mese per 12 rate: Dic 2026 – Nov 2027)
+    const addM=(ym,off)=>{const[y,m]=ym.split('-').map(Number);const d=new Date(y,m-1+off,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01'};
+    for(let k=0;k<13;k++){
+      const dt=addM('2026-12',k);
+      x.income.push({id:'inc_pens_'+dt.slice(0,7),name:'Pensione',amount:1123,date:dt,done:false,dest:'history',funded:false});
+      if(k<12){
+        x.income.push({id:'inc_tfr_'+(k+1),name:`Rimborso TFR (Rata ${k+1}/12)`,amount:725,date:dt,done:false,dest:'history',funded:false});
+      }
+    }
+
+    // Spese fisse dal 1° Dicembre 2026
+    x.rules=[
+      {id:'rule_verymobile',name:'Very Mobile',amount:20,every:1,unit:'months',start:'2026-12-01',end:'',category:'Abbonamenti',priority:1,active:true,skip:[],fund:false,margin:0},
+      {id:'rule_1mobile',name:'1Mobile',amount:20,every:1,unit:'months',start:'2026-12-01',end:'',category:'Abbonamenti',priority:1,active:true,skip:[],fund:false,margin:0},
+      {id:'rule_netflix',name:'Netflix',amount:13.99,every:1,unit:'months',start:'2026-12-01',end:'',category:'Abbonamenti',priority:1,active:true,skip:[],fund:false,margin:0},
+      {id:'rule_energia',name:'Energia',amount:56,every:1,unit:'months',start:'2026-12-01',end:'',category:'Bollette',priority:1,active:true,skip:[],fund:false,margin:0},
+      {id:'rule_google',name:'Google',amount:21.99,every:1,unit:'months',start:'2026-12-01',end:'',category:'Abbonamenti',priority:1,active:true,skip:[],fund:false,margin:0},
+      {id:'rule_assicurazione',name:'Assicurazione Auto',amount:350,every:6,unit:'months',start:'2026-12-01',end:'',category:'Trasporti',priority:1,active:true,skip:[],fund:true,margin:0},
+      {id:'rule_gas',name:'Gas',amount:50,every:4,unit:'months',start:'2026-12-01',end:'',category:'Bollette',priority:1,active:true,skip:[],fund:true,margin:0},
+      {id:'rule_acqua',name:'Acqua',amount:50,every:4,unit:'months',start:'2026-12-01',end:'',category:'Bollette',priority:1,active:true,skip:[],fund:true,margin:0}
+    ];
+  }
+  x.settings.priorCash=+x.settings.priorCash||0;
+  x.settings.posta=+x.settings.posta||0;
+  x.settings.unicredit=+x.settings.unicredit||0;
+  return x}
+function save(fromCloud=false){
+  if(!fromCloud)D.updatedAt=Date.now();
+  localStorage.setItem(KEY,JSON.stringify(D));
+  if(!fromCloud)scheduleAutoPush();
+}
+function change(fn){const bk=JSON.stringify(D);try{fn(D);generate();save();render();return true}catch(e){D=JSON.parse(bk);say(e.message);return false}}
+
+// ---------- SINCRONIZZAZIONE AUTOMATICA IN BACKGROUND (CON PAROLA SEGRETA) ----------
+let secretWord=localStorage.getItem(SYNC_KEY)||'';
+let pushTimeout=null;
+let isSyncing=false;
+let pendingPush=false;
+let evtSource=null;
+let lastPushedTs=0;
+
+function cleanKey(w){
+  return String(w||'').trim().toLowerCase().replace(/[^a-z0-9_-]/g,'-');
+}
+function hasData(d=D){
+  return (d.expense&&d.expense.length>0)||(d.income&&d.income.length>0)||(d.rules&&d.rules.length>0)||(d.moves&&d.moves.length>0)||(d.initialFunds&&d.initialFunds.length>0)||(d.loans&&d.loans.length>0)||(d.settings&&d.settings.start!=0);
+}
+function setSyncBadge(cls,txt){
+  const b=$('syncBadge');
+  b.className='tag t-'+cls;
+  b.textContent=txt;
+}
+function openSyncPanel(){
+  switchSec('gest','⚙️ Gestione & Impostazioni');
+  $('cloudCard').scrollIntoView({behavior:'smooth'});
+}
+function updateSyncPanelUI(){
+  if(secretWord){
+    $('syncSetupBox').style.display='none';
+    $('syncActiveBox').style.display='block';
+    $('syncCodeDisplay').textContent=secretWord;
+    setSyncBadge('ok','☁️ Sincronizzato');
+    startLiveStream();
+  }else{
+    $('syncSetupBox').style.display='block';
+    $('syncActiveBox').style.display='none';
+    setSyncBadge('warn','☁️ Attiva Cloud Automatico');
+    if(evtSource){evtSource.close();evtSource=null}
+  }
+}
+function fmtClock(ts){
+  if(!ts)return '—';
+  return new Date(ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+function generateRandomWord(){
+  $('syncCodeInput').value='risparmio-'+Math.random().toString(36).slice(2,8);
+}
+
+function compactData(d){
+  // Invia solo le spese reali/pagate (senza tutte le occorrenze future/passate non pagate generate dalle regole: così cambiando periodo non restano mai vecchie date fantasma nel Cloud!)
+  return {
+    ...d,
+    expense:(d.expense||[]).filter(e=>!e.ruleId || e.done)
+  };
+}
+
+function topicName(word){
+  return 'rg_cloud_v3_'+cleanKey(word);
+}
+
+// 1) Salva il JSON direttamente su ntfy.sh tramite semplice POST (nessun preflight CORS PUT bloccato dai browser!).
+//    Se supera 4096 byte, ntfy.sh lo trasforma automaticamente in attachment.txt con CORS *!
+async function sendRemoteData(word,dataObj){
+  const payloadObj={
+    _rgSync:true,
+    updatedAt:dataObj.updatedAt||Date.now(),
+    data:compactData(dataObj)
+  };
+  const payloadStr=JSON.stringify(payloadObj);
+  const url='https://ntfy.sh/'+topicName(word);
+
+  let lastErr=null;
+  for(let attempt=1;attempt<=2;attempt++){
+    try{
+      const res=await fetch(url,{
+        method:'POST',
+        headers:{'Content-Type':'text/plain;charset=UTF-8'},
+        body:payloadStr
+      });
+      if(res.status===429){
+        await new Promise(r=>setTimeout(r,1500));
+        continue;
+      }
+      if(!res.ok)throw Error('HTTP '+res.status);
+      return;
+    }catch(e){
+      lastErr=e;
+      await new Promise(r=>setTimeout(r,800));
+    }
+  }
+  throw lastErr||Error('Connessione fallita');
+}
+
+async function extractMsgData(ev){
+  if(!ev || ev.event!=='message')return null;
+  // Caso 1: file allegato su ntfy.sh
+  if(ev.attachment && ev.attachment.url){
+    const r=await fetch(ev.attachment.url,{cache:'no-store'});
+    if(!r.ok)return null;
+    const parsed=await r.json();
+    if(parsed && parsed._rgSync && parsed.data)return parsed;
+  }
+  // Caso 2: messaggio JSON diretto dentro ev.message
+  if(ev.message){
+    try{
+      const parsed=JSON.parse(ev.message);
+      if(parsed && parsed._rgSync && parsed.data)return parsed;
+      // Retrocompatibilità col formato precedente (pasteId)
+      if(parsed && parsed.pasteId){
+        const r=await fetch('https://dpaste.com/'+encodeURIComponent(parsed.pasteId)+'.txt',{cache:'no-store'});
+        if(r.ok){
+          const d=await r.json();
+          return {_rgSync:true,updatedAt:+parsed.updatedAt||+d.updatedAt||Date.now(),data:d};
+        }
+      }
+    }catch{}
+  }
+  return null;
+}
+
+// 2) Scarica l'ultimo stato salvato da ntfy.sh
+async function fetchRemoteData(word){
+  const url='https://ntfy.sh/'+topicName(word)+'/json?poll=1&since=all';
+  const res=await fetch(url,{cache:'no-store'});
+  if(!res.ok)throw Error('Server Cloud HTTP '+res.status);
+  const text=await res.text();
+  const lines=text.trim().split('\n').filter(Boolean);
+
+  let latestEvent=null;
+  let latestTime=0;
+  for(const line of lines){
+    try{
+      const ev=JSON.parse(line);
+      if(ev.event==='message' && (ev.time||0)>=latestTime){
+        latestTime=ev.time||0;
+        latestEvent=ev;
+      }
+    }catch{}
+  }
+  if(!latestEvent)return null;
+  const extracted=await extractMsgData(latestEvent);
+  if(!extracted)return null;
+  const d=extracted.data;
+  d.updatedAt=+extracted.updatedAt||Date.now();
+  return d;
+}
+
+// 3) Ascolto in tempo reale (Server-Sent Events): appena premi "Aggiungi" sul telefono, il PC si aggiorna in 0.5 secondi!
+function startLiveStream(){
+  if(evtSource){evtSource.close();evtSource=null}
+  if(!secretWord||!window.EventSource)return;
+  try{
+    evtSource=new EventSource('https://ntfy.sh/'+topicName(secretWord)+'/sse');
+    evtSource.onmessage=async e=>{
+      try{
+        const ev=JSON.parse(e.data);
+        const extracted=await extractMsgData(ev);
+        if(!extracted||!extracted.data)return;
+        const msgTs=+extracted.updatedAt||0;
+        if(msgTs <= (+D.updatedAt||0) || msgTs===lastPushedTs)return;
+        D=normalize(extracted.data);
+        D.updatedAt=msgTs;
+        generate();
+        save(true);
+        render();
+        setSyncBadge('ok','☁️ Sincronizzato');
+        $('syncTimeTxt').textContent='Oggi alle '+fmtClock(D.updatedAt);
+        say('🔄 Aggiornato in automatico dall’altro dispositivo!');
+      }catch{}
+    };
+  }catch{}
+}
+
+// Attiva con la Parola Segreta scelta dall'utente
+async function activateSecretWord(){
+  const raw=cleanKey($('syncCodeInput').value);
+  if(!raw||raw.length<4)return say('Scrivi una Parola Segreta di almeno 4 lettere/numeri.');
+  secretWord=raw;
+  localStorage.setItem(SYNC_KEY,secretWord);
+  updateSyncPanelUI();
+  setSyncBadge('warn','☁️ Connessione...');
+  try{
+    const remote=await fetchRemoteData(secretWord);
+    if(remote && (+remote.updatedAt > +D.updatedAt || !hasData(D))){
+      D=normalize(remote);
+      D.updatedAt=+remote.updatedAt||Date.now();
+      generate();
+      save(true);
+      render();
+      setSyncBadge('ok','☁️ Sincronizzato');
+      $('syncTimeTxt').textContent='Oggi alle '+fmtClock(D.updatedAt);
+      say('✅ Collegato! Dati scaricati dal Cloud.');
+    }else{
+      await cloudPushNow(false);
+      say('✅ Sincronizzazione automatica attivata con "'+secretWord+'"!');
+    }
+  }catch(e){
+    setSyncBadge('bad','☁️ Errore rete');
+    say('Errore connessione Cloud: '+e.message);
+  }
+}
+
+function scheduleAutoPush(){
+  if(!secretWord)return;
+  pendingPush=true;
+  setSyncBadge('warn','☁️ Salvataggio...');
+  clearTimeout(pushTimeout);
+  pushTimeout=setTimeout(()=>{pushTimeout=null;cloudPushNow(false)},300);
+}
+
+async function cloudPushNow(manual=false){
+  if(!secretWord)return;
+  if(isSyncing){
+    pendingPush=true;
+    return;
+  }
+  isSyncing=true;
+  pendingPush=false;
+  try{
+    setSyncBadge('warn','☁️ Invio...');
+    if(!D.updatedAt)D.updatedAt=Date.now();
+    lastPushedTs=D.updatedAt;
+    await sendRemoteData(secretWord,D);
+    setSyncBadge('ok','☁️ Sincronizzato');
+    $('syncStateTxt').textContent='Sincronizzato in tempo reale';
+    $('syncTimeTxt').textContent='Oggi alle '+fmtClock(D.updatedAt);
+    if(manual)say('✅ Dati inviati al Cloud!');
+  }catch(e){
+    setSyncBadge('bad','☁️ Errore rete');
+    $('syncStateTxt').textContent='Errore invio ('+e.message+')';
+    say('Dettaglio errore Cloud: '+e.message);
+  }finally{
+    isSyncing=false;
+    if(pendingPush){
+      pendingPush=false;
+      scheduleAutoPush();
+    }
+  }
+}
+
+async function cloudPullNow(manual=false){
+  if(!secretWord||isSyncing)return;
+  isSyncing=true;
+  try{
+    const remote=await fetchRemoteData(secretWord);
+    if(!remote){
+      isSyncing=false;
+      if(hasData(D))await cloudPushNow(false);
+      else if(manual)say('Nessun dato ancora presente sul Cloud per questa parola.');
+      return;
+    }
+    const remoteTs=+remote.updatedAt||0;
+    const localTs=+D.updatedAt||0;
+
+    if(remoteTs>localTs || manual){
+      D=normalize(remote);
+      D.updatedAt=remoteTs||Date.now();
+      generate();
+      save(true);
+      render();
+      if(manual)say('✅ Dati aggiornati dal Cloud!');
+    }else if(localTs>remoteTs){
+      isSyncing=false;
+      await cloudPushNow(false);
+      return;
+    }
+    setSyncBadge('ok','☁️ Sincronizzato');
+    $('syncStateTxt').textContent='Sincronizzato in tempo reale';
+    $('syncTimeTxt').textContent='Oggi alle '+fmtClock(D.updatedAt);
+  }catch(e){
+    if(manual)say('Errore lettura Cloud: '+e.message);
+  }finally{
+    isSyncing=false;
+  }
+}
+
+function copySyncCode(){
+  if(!secretWord)return;
+  navigator.clipboard?.writeText(secretWord);
+  say('Parola Segreta copiata!');
+}
+
+function disconnectCloudRoom(){
+  if(!confirm('Vuoi cambiare o scollegare la Parola Segreta? I dati sul dispositivo resteranno salvati.'))return;
+  secretWord='';
+  localStorage.removeItem(SYNC_KEY);
+  updateSyncPanelUI();
+}
+
+window.addEventListener('focus',()=>{if(secretWord)cloudPullNow(false)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden && secretWord)cloudPullNow(false)});
+
+// Generazione scadenze ricorrenti fino a 12 mesi avanti
+function step(s,r,k){const d=parse(s);
+  if(r.unit=='days')d.setDate(d.getDate()+r.every*k);
+  else if(r.unit=='weeks')d.setDate(d.getDate()+7*r.every*k);
+  else{const m=r.unit=='years'?12*r.every*k:r.every*k;const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+m);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last))}
+  return iso(d)}
+function generate(){const lim=addDays(today(),366);
+  // 1) Rimuove eventuali scadenze non pagate orfane (di ricorrenze eliminate) o non più allineate alle date della loro ricorrenza
+  const validRuleIds=new Set(D.rules.filter(r=>r.active).map(r=>r.id));
+  const validDatesByRule={};
+  D.rules.forEach(r=>{
+    if(!r.active)return;
+    r.skip=r.skip||[];
+    const set=new Set();
+    for(let k=0;k<2000;k++){
+      const dt=step(r.start,r,k);
+      if(dt>lim||(r.end&&dt>r.end))break;
+      if(!r.skip.includes(dt))set.add(dt);
+    }
+    validDatesByRule[r.id]=set;
+  });
+  D.expense=D.expense.filter(e=>{
+    if(!e.ruleId || e.done)return true;
+    if(!validRuleIds.has(e.ruleId))return false;
+    const set=validDatesByRule[e.ruleId];
+    return set && set.has(e.origDate||e.date);
+  });
+
+  // 2) Genera le scadenze mancanti per ogni ricorrenza attiva
+  D.rules.forEach(r=>{if(!r.active)return;
+    const set=validDatesByRule[r.id];
+    set.forEach(dt=>{
+      if(!D.expense.some(e=>e.ruleId==r.id&&(e.origDate||e.date)==dt))
+        D.expense.push({id:uid(),ruleId:r.id,origDate:dt,name:r.name,amount:r.amount,date:dt,category:r.category,priority:r.priority,done:false,paidDate:'',paidAmount:null});
+    });
+  })}
+
+// Calcoli
+const r2=v=>Math.round(v*100)/100;
+const up2=v=>Math.ceil(v*100-1e-6)/100;
+
+// 1) Contanti Precedenti (Fondo Iniziale in contanti gestito separatamente dalle spese correnti)
+function priorCashTotal(){
+  const basePrior=+D.settings.priorCash||0;
+  const extraCash=(D.initialFunds||[]).filter(f=>f.channel==='cash').reduce((a,f)=>a+(+f.amount||0),0);
+  return r2(basePrior+extraCash);
+}
+function initialFundsTotal(){
+  const base=+D.settings.start||0;
+  const extra=(D.initialFunds||[]).reduce((a,f)=>a+(+f.amount||0),0);
+  return r2(priorCashTotal()+base+extra-(D.initialFunds||[]).filter(f=>f.channel==='cash').reduce((a,f)=>a+(+f.amount||0),0));
+}
+
+// 2) Totale Contanti Prelevati per la gestione spese (es. 1.600 € prelevati da Pensione/TFR + eventuali prelievi da Posta/UniCredit)
+function withdrawalsTotal(){
+  const baseStart=+D.settings.start||0;
+  const wdSum=(D.withdrawals||[]).reduce((a,w)=>a+(+w.amount||0),0);
+  // Eventuali entrate segnate esplicitamente con dest==='cash' (e non già incluse in withdrawals)
+  const directCashInc=(D.income||[]).filter(i=>i.done && i.dest==='cash').reduce((a,i)=>a+(+i.amount||0),0);
+  return r2(baseStart+wdSum+directCashInc);
+}
+
+// 3) Effetto di cassa dei Prestiti Personali (le restituzioni ricevute aumentano la liquidità; i nuovi prestiti prelevati da liquidità la riducono; i prestiti fuori cassa preesistenti non toccano la cassa)
+function loanCashEffect(){
+  return r2((D.loans||[]).reduce((a,l)=>{
+    if(l.type==='repay')return l.affectCash!==false ? a+(+l.amount||0) : a;
+    if(l.type==='loan')return l.affectCash===true ? a-(+l.amount||0) : a;
+    return a;
+  },0));
+}
+
+// 4) Riepilogo per persona e totale Crediti Personali Fuori Cassa
+function loansByPerson(){
+  const map={};
+  (D.loans||[]).forEach(l=>{
+    const name=(l.person||'Persona').trim();
+    const key=name.toLowerCase();
+    if(!map[key])map[key]={person:name,loaned:0,repaid:0,moves:[]};
+    if(l.type==='repay')map[key].repaid=r2(map[key].repaid+(+l.amount||0));
+    else map[key].loaned=r2(map[key].loaned+(+l.amount||0));
+    map[key].moves.push(l);
+  });
+  return Object.values(map).map(p=>{
+    p.residual=Math.max(0,r2(p.loaned-p.repaid));
+    p.moves.sort((a,b)=>b.date.localeCompare(a.date));
+    return p;
+  }).sort((a,b)=>(b.residual-a.residual)||a.person.localeCompare(b.person));
+}
+function loansResidualTotal(){
+  return r2(loansByPerson().reduce((a,p)=>a+p.residual,0));
+}
+
+// 5) Saldo Cassa Spese (Contanti da Prelievi per gestione spese e tutto il resto = Prelievi - Spese pagate + Effetto cassa prestiti)
+//    I Contanti Precedenti (1.149€) restano separati e non vengono intaccati dalle spese correnti!
+function balance(){
+  const out=D.expense.filter(e=>e.done).reduce((a,e)=>a+(e.paidAmount??e.amount),0);
+  return r2(withdrawalsTotal()-out+loanCashEffect());
+}
+
+// 6) Totale Contanti Fisici in mano (Cassa Spese da Prelievi + Contanti Precedenti separati)
+function totalPhysicalCash(){
+  return r2(balance()+priorCashTotal());
+}
+
+// 7) Saldi Conti e Carte (Posta + UniCredit + eventuali altre voci bancarie)
+function bankAccountsTotal(){
+  const posta=+D.settings.posta||0;
+  const uni=+D.settings.unicredit||0;
+  const extraBank=(D.initialFunds||[]).filter(f=>f.channel==='bank').reduce((a,f)=>a+(+f.amount||0),0);
+  return r2(posta+uni+extraBank);
+}
+// ---------- FONDI ----------
+function fundBal(rid){return r2(D.moves.filter(m=>m.ruleId==rid).reduce((a,m)=>a+(m.type=='dep'?m.amount:-m.amount),0))}
+function periodMonths(r){return r.unit=='days'?r.every/30.44:r.unit=='weeks'?r.every*7/30.44:r.unit=='years'?12*r.every:r.every}
+function nextDue(r){return D.expense.filter(e=>e.ruleId==r.id&&!e.done).sort((a,b)=>a.date.localeCompare(b.date))[0]}
+function fundInfo(r){const t=today(),bal=fundBal(r.id),nd=nextDue(r);
+  if(!nd)return{bal,nd:null,target:0,missing:0,monthQuota:0,normQuota:0,ideal:0,late:0,pct:100};
+  const target=up2(nd.amount*(1+(+r.margin||0)/100));
+  const missing=Math.max(0,r2(target-bal));
+  const days=Math.max(0,diffDays(t,nd.date));
+  const months=Math.max(1,days/30.44);
+  const monthQuota=up2(missing/months);
+  const normQuota=up2(target/Math.max(periodMonths(r),1/30.44));
+  const prev=step(nd.origDate||nd.date,r,-1);const span=Math.max(1,diffDays(prev,nd.date));
+  const ideal=nd.date<=t?target:r2(target*Math.min(1,Math.max(0,diffDays(prev,t)/span)));
+  return{bal,nd,target,missing,monthQuota,normQuota,ideal,late:Math.max(0,r2(ideal-bal)),pct:target?Math.min(100,bal/target*100):100,days}}
+function quotaAt(r,dateStr){const fi=fundInfo(r);if(!fi.nd||!fi.missing)return 0;
+  const left=Math.max(1,diffDays(dateStr,fi.nd.date));
+  const nx=D.income.filter(i=>i.date>dateStr).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  const gap=nx?Math.max(1,diffDays(dateStr,nx.date)):30;
+  return Math.min(fi.missing,up2(fi.missing*Math.min(1,gap/left)))}
+function autoFund(inc){if(!D.settings.autoFund||!inc.done||inc.funded)return 0;let tot=0;
+  D.rules.filter(r=>r.fund&&r.active).forEach(r=>{const q=quotaAt(r,inc.date);if(q>0){D.moves.push({id:uid(),ruleId:r.id,type:'dep',amount:q,date:inc.date,incomeId:inc.id,note:'Auto da '+inc.name});tot+=q}});
+  inc.funded=true;return r2(tot)}
+function fundsTotal(){return r2(D.rules.filter(r=>r.fund).reduce((a,r)=>a+Math.max(0,fundBal(r.id)),0))}
+function fundCover(e){if(!e.ruleId)return 0;const r=D.rules.find(r=>r.id==e.ruleId);if(!r||!r.fund)return 0;
+  const first=nextDue(r);return first&&first.id==e.id?Math.min(e.amount,Math.max(0,fundBal(r.id))):0}
+
+function nextIncome(){return D.income.filter(i=>!i.done&&i.date>=today()).sort((a,b)=>a.date.localeCompare(b.date))[0]}
+function lastIncome(){return D.income.filter(i=>i.done&&i.date<=today()).sort((a,b)=>b.date.localeCompare(a.date))[0]}
+function startOfWeek(s){
+  const d=parse(s);
+  const day=d.getDay(); // 0=Dom, 1=Lun ...
+  const diff=(day===0?-6:1)-day; // Lunedì della settimana corrente
+  d.setDate(d.getDate()+diff);
+  return iso(d);
+}
+function monthFoodBudget(ym,dayLimit){
+  const [yr,mo]=ym.split('-').map(Number);
+  const lastDay=new Date(yr,mo,0).getDate();
+  const weekly=D.settings.food;
+  const d=dayLimit===undefined?lastDay:dayLimit;
+  if(d<=7)return weekly;
+  if(d<=14)return r2(weekly*2);
+  if(d<=21)return r2(weekly*3);
+  if(d<=28)return r2(weekly*4);
+  return r2(weekly*4 + Math.ceil(weekly/7*(lastDay-28)*100)/100);
+}
+function foodInfo(){
+  const t=today();
+  const ym=t.slice(0,7);
+  const [yr,mo]=ym.split('-').map(Number);
+  const day=Number(t.slice(8,10));
+  const lastDay=new Date(yr,mo,0).getDate();
+
+  let weekNum=1, rangeLbl='1–7';
+  if(day<=7){weekNum=1;rangeLbl='1–7'}
+  else if(day<=14){weekNum=2;rangeLbl='8–14'}
+  else if(day<=21){weekNum=3;rangeLbl='15–21'}
+  else if(day<=28){weekNum=4;rangeLbl='22–28'}
+  else{weekNum=5;rangeLbl=lastDay>29?('29–'+lastDay):'29'}
+
+  // Mese di partenza: primo mese in cui risultano spese alimentari (o mese corrente)
+  const foodExps=D.expense.filter(e=>e.done && (e.category||'').toLowerCase()==='alimentari');
+  const firstDate=foodExps.map(e=>e.paidDate||e.date).filter(Boolean).sort()[0];
+  let startYM=firstDate?firstDate.slice(0,7):ym;
+  if(startYM>ym)startYM=ym;
+
+  // Somma il budget di tutti i mesi da startYM fino al mese corrente (incluso, fino alla settimana attuale)
+  // Così ciò che non spendi in una settimana o in un mese (es. novembre) si aggiunge automaticamente ai mesi successivi (dicembre, ecc.)!
+  let budgetCum=0;
+  let [cy,cm]=startYM.split('-').map(Number);
+  for(let guard=0;guard<120;guard++){
+    const curYM=cy+'-'+pad(cm);
+    if(curYM>ym)break;
+    budgetCum=r2(budgetCum+monthFoodBudget(curYM,curYM===ym?day:undefined));
+    cm++;if(cm>12){cm=1;cy++}
+  }
+
+  // Tutte le spese "Alimentari" effettuate da inizio storico fino a oggi
+  const spentFood=r2(foodExps.reduce((a,e)=>a+(e.paidAmount??e.amount),0));
+
+  const remaining=Math.max(0,r2(budgetCum-spentFood));
+  return {reserve:remaining,budgetTot:budgetCum,weekSpent:spentFood,weekNum,rangeLbl,days:day};
+}
+function foodReserve(){return foodInfo().reserve}
+const sortPay=(a,b)=>(b.priority-a.priority)||a.date.localeCompare(b.date)||a.name.localeCompare(b.name);
+function viewRange(){const v=$('vPer').value,t=today();
+  if(v=='next'){const n=nextIncome();return[t,n?n.date:addDays(t,D.settings.horizon)]}
+  if(v=='month'){const d=new Date();return[t,iso(new Date(d.getFullYear(),d.getMonth()+1,0))]}
+  if(v=='custom'){return[$('vFrom').value||t,$('vTo').value||addDays(t,30)]}
+  return[t,addDays(t,+v)]}
+
+// Rendering
+function catOptions(){const act=D.cats.filter(c=>!c.archived);
+  document.querySelectorAll('.catSel').forEach(s=>{const v=s.value;s.innerHTML=act.map(c=>`<option>${esc(c.name)}</option>`).join('');if(v&&act.some(c=>c.name==v))s.value=v});
+  const f=$('fCat'),fv=f.value;f.innerHTML='<option value="">Tutte</option>'+D.cats.map(c=>`<option>${esc(c.name)}</option>`).join('');f.value=fv}
+function itemRow(e,cls,extra){
+  const r=e.ruleId?D.rules.find(x=>x.id==e.ruleId):null;
+  const pTxt=r?` · 🔄 ${periodLabel(r)}${r.fund?' (Fondo '+eur(fundBal(r.id))+')':''}`:'';
+  return`<div class="row it ${cls}"><div><b>${esc(e.name||e.category)}</b> <span class="tag t-${cls}">${extra}</span><div class="mut">${esc(e.category)} · ${e.priority?'Necessaria':'Facoltativa'} · scad. ${fmtD(e.date)}${pTxt}</div></div><div style="text-align:right"><b>${eur(e.amount)}</b><div class="btns" style="justify-content:flex-end"><button class="sm ok" onclick="pay('${e.id}')">Paga</button><button class="sm" onclick="editDue('${e.id}')">Modifica</button><button class="sm bad" onclick="delExp('${e.id}')">X</button></div></div></div>`
+}
+
+function render(){catOptions();const t=today();
+  // Situazione (basata sui Contanti da Prelievi per la gestione spese!)
+  const bal=balance(),wTot=withdrawalsTotal(),totOut=r2(D.expense.filter(e=>e.done).reduce((a,e)=>a+(e.paidAmount??e.amount),0));
+  const fi=foodInfo(),food=fi.reserve,cush=D.settings.cushion,n=nextIncome();
+  const lim=n?n.date:addDays(t,D.settings.horizon);
+  const due=D.expense.filter(e=>!e.done&&e.date<=lim).sort(sortPay);
+  const overdue=due.filter(e=>e.date<t).reduce((a,e)=>a+e.amount,0);
+  const dueTot=due.reduce((a,e)=>a+e.amount,0);
+  const spentToday=D.expense.filter(e=>e.done&&e.paidDate==t).reduce((a,e)=>a+(e.paidAmount??e.amount),0);
+  const m=t.slice(0,7);const spentMonth=D.expense.filter(e=>e.done&&(e.paidDate||'').startsWith(m)).reduce((a,e)=>a+(e.paidAmount??e.amount),0);
+  const funds=fundsTotal();const covered=r2(due.reduce((a,e)=>a+fundCover(e),0));
+  const margin=bal-food-cush-(funds-covered)-dueTot;
+  $('sitBox').innerHTML=`<div class="kv"><span>💵 Saldo Contanti da Prelievi (per Spese)</span><span class="big ${bal<0?'neg':'pos'}">${eur(bal)}</span></div>
+  <div class="kv"><span class="mut">↳ Prelievi in contanti (${eur(wTot)}) − Spese fatte (${eur(totOut)})</span><span class="mut"><b>${eur(bal)}</b></span></div>
+  <div class="kv"><span>Speso oggi</span><b>${eur(spentToday)}</b></div>
+  <div class="kv"><span>Speso nel mese</span><b>${eur(spentMonth)}</b></div><hr style="border-color:var(--line)">
+  <div class="kv"><span>Prossima entrata</span><b>${n?esc(n.name)+' · '+fmtD(n.date)+' · '+eur(n.amount):'nessuna'}</b></div>
+  <div class="kv"><span>Da pagare prima della prossima entrata</span><b>${eur(dueTot)}</b></div>
+  <div class="kv"><span>di cui già scaduto</span><b class="${overdue?'neg':''}">${eur(overdue)}</b></div>
+  <div class="kv"><span>Riserva alimentare (Sett. ${fi.weekNum}: ${fi.rangeLbl} · spesi ${eur(fi.weekSpent)} su ${eur(fi.budgetTot)})</span><b>${eur(food)}</b></div>
+  <div class="kv"><span>Cuscinetto</span><b>${eur(cush)}</b></div>
+  <div class="kv"><span>Fondi accantonati</span><b>${eur(funds)}</b></div>
+  ${covered?`<div class="kv"><span>di cui usati per i pagamenti qui sotto</span><b class="pos">${eur(covered)}</b></div>`:''}
+  <div class="kv"><span>Margine dopo riserve e pagamenti</span><span class="big ${margin<0?'neg':'pos'}">${eur(margin)}</span></div>`;
+  let avail=bal-food-cush-funds,prog=0;
+  $('sitNext').innerHTML=due.length?due.map(e=>{prog+=e.amount;const fc=fundCover(e),need=r2(e.amount-fc);avail+=fc;const ok=avail>=e.amount-1e-9;if(ok)avail-=e.amount;const cls=e.date<t?'bad':'warn';
+    return`<div class="row it ${cls}"><div><b>${esc(e.name)}</b> <span class="tag t-${ok?'ok':'bad'}">${ok?(fc>=e.amount?'Coperta dal fondo':'Coperta'):'Non coperta'}</span><div class="mut">${fmtD(e.date)} · ${e.priority?'Necessaria':'Facoltativa'} · progressivo ${eur(prog)}${fc?' · dal fondo '+eur(fc)+(need>0?' · dal saldo '+eur(need):''):''}</div></div><b>${eur(e.amount)}</b></div>`}).join(''):'<div class="mut">Nessun pagamento in programma.</div>';
+
+  // Spese fatte raggruppate per giorno
+  const fm=$('fMonth').value||m,fc=$('fCat').value;
+  const paid=D.expense.filter(e=>e.done&&(e.paidDate||'').startsWith(fm)&&(!fc||e.category==fc));
+  const g={};paid.forEach(e=>(g[e.paidDate]=g[e.paidDate]||[]).push(e));
+  $('fTot').textContent=eur(paid.reduce((a,e)=>a+(e.paidAmount??e.amount),0));
+  $('days').innerHTML=Object.keys(g).sort().reverse().map(d=>{const L=g[d],tot=L.reduce((a,e)=>a+(e.paidAmount??e.amount),0),open=openDays.has(d);
+    return`<div class="row day" onclick="toggleDay('${d}')"><div><span class="arr">${open?'▼':'▶'}</span><b>${d==t?'Oggi, ':''}${fmtD(d)}</b></div><div><b>${eur(tot)}</b> <span class="mut">· ${L.length} spes${L.length==1?'a':'e'}</span></div></div>
+    ${open?'<div class="det">'+L.map(e=>`<div class="row it ok"><div>${esc(e.category)}${e.name?' – '+esc(e.name):''}${e.ruleId||e.origDate?' <span class="tag t-blue">scadenza '+fmtD(e.date)+'</span>':''}${e.noPaidDate?' <span class="tag t-warn">data da verificare</span>':''}</div><div class="btns"><b>${eur(e.paidAmount??e.amount)}</b><button class="sm" onclick="editPaid('${e.id}')">Modifica</button><button class="sm bad" onclick="delExp('${e.id}')">X</button></div></div>`).join('')+'</div>':''}`}).join('')||'<div class="mut">Nessuna spesa registrata in questo periodo.</div>';
+
+  // Da pagare
+  const[from,to]=viewRange();$('vCustom').style.display=$('vPer').value=='custom'?'grid':'none';
+  const un=D.expense.filter(e=>!e.done);
+  const bad=un.filter(e=>e.date<t).sort(sortPay);
+  const w7=addDays(t,7);
+  const warn=un.filter(e=>e.date>=t&&e.date<=w7&&e.date>=from&&e.date<=to).sort(sortPay);
+  const blue=un.filter(e=>e.date>w7&&e.date>=from&&e.date<=to).sort(sortPay);
+  const sum=L=>L.reduce((a,e)=>a+e.amount,0);
+  $('lBad').innerHTML=bad.map(e=>itemRow(e,'bad','Scaduta da '+diffDays(e.date,t)+' gg')).join('')||'<div class="mut">Nessun arretrato.</div>';
+  $('lWarn').innerHTML=warn.map(e=>itemRow(e,'warn',e.date==t?'Oggi':'Fra '+diffDays(t,e.date)+' gg')).join('')||'<div class="mut">Nessuna scadenza.</div>';
+  $('lBlue').innerHTML=blue.map(e=>itemRow(e,'blue','Fra '+diffDays(t,e.date)+' gg')).join('')||'<div class="mut">Nessuna scadenza nel periodo.</div>';
+  $('totBad').textContent=eur(sum(bad));$('totWarn').textContent=eur(sum(warn));$('totBlue').textContent=eur(sum(blue));
+  $('totAll').textContent=eur(sum(bad)+sum(warn)+sum(blue));
+
+  // Entrate
+  const destLabel=d=>({cash:'💵 In Cassa Spese',posta:'🏤 Su Posta',unicredit:'🏦 Su UniCredit',history:'📊 Storico Entrate (prelievo separato)'}[d||'history']||'📊 Storico');
+  $('inList').innerHTML=[...D.income].sort((a,b)=>b.date.localeCompare(a.date)).map(i=>`<div class="row it ${i.done?'ok':'blue'}"><div><b>${esc(i.name)}</b> <span class="tag t-${i.done?'ok':'blue'}">${i.done?'Incassata':'Prevista'}</span> <span class="tag t-blue">${destLabel(i.dest)}</span><div class="mut">${fmtD(i.date)}</div></div><div class="btns"><b>${eur(i.amount)}</b>${i.done?'':`<button class="sm ok" onclick="incDone('${i.id}')">Incassa</button>`}<button class="sm" onclick="editInc('${i.id}')">Modifica</button><button class="sm bad" onclick="delInc('${i.id}')">X</button></div></div>`).join('')||'<div class="mut">Nessuna entrata.</div>';
+
+  // Ricorrenze
+  $('ruleList').innerHTML=D.rules.map(r=>`<div class="row it ${r.active?'ok':''}"><div><b>${esc(r.name)}</b> <span class="tag t-${r.active?'ok':'warn'}">${r.active?'Attiva':'Sospesa'}</span><div class="mut">${periodLabel(r)} · dal ${fmtD(r.start)}${r.end?' al '+fmtD(r.end):''} · ${esc(r.category)} · ${r.priority?'Necessaria':'Facoltativa'}${r.fund?' · <span class="pos">fondo '+eur(fundBal(r.id))+'</span>':''}</div></div><div class="btns"><b>${eur(r.amount)}</b><button class="sm" onclick="ruleEdit('${r.id}')">Modifica</button><button class="sm" onclick="ruleToggle('${r.id}')">${r.active?'Sospendi':'Riattiva'}</button><button class="sm bad" onclick="ruleDel('${r.id}')">X</button></div></div>`).join('')||'<div class="mut">Nessuna ricorrenza. Aggiungile da “Da pagare”.</div>';
+
+  // Fondi
+  const FR=D.rules.filter(r=>r.fund);let mq=0,nq=0;
+  $('fdAuto').value=D.settings.autoFund?'1':'0';
+  $('fdList').innerHTML=FR.map(r=>{const fi=fundInfo(r);mq+=fi.monthQuota;nq+=fi.normQuota;
+    const st=!fi.nd?'<span class="tag t-blue">Nessuna scadenza</span>':fi.missing<=0?'<span class="tag t-ok">Completo</span>':fi.late>0.5?`<span class="tag t-bad">Indietro di ${eur(fi.late)}</span>`:'<span class="tag t-ok">In regola</span>';
+    const mv=D.moves.filter(m=>m.ruleId==r.id).sort((a,b)=>b.date.localeCompare(a.date));const op=openFunds.has(r.id);
+    return`<div class="card"><div class="row" style="border:0"><div><b>${esc(r.name)}</b> ${st}${r.active?'':' <span class="tag t-warn">Sospesa</span>'}<div class="mut">${periodLabel(r)}${fi.nd?' · prossima scadenza '+fmtD(fi.nd.date)+' (fra '+Math.max(0,fi.days)+' gg)':''}${+r.margin?' · margine '+r.margin+'%':''}</div></div><span class="big">${eur(fi.bal)}</span></div>
+    <div class="bar"><i style="width:${fi.pct.toFixed(0)}%;${fi.late>0.5?'background:var(--warn)':''}"></i></div>
+    <div class="kv"><span>Obiettivo</span><b>${eur(fi.target)}</b></div>
+    <div class="kv"><span>Mancano</span><b>${eur(fi.missing)}</b></div>
+    <div class="kv"><span>Quota al mese ora</span><b>${eur(fi.monthQuota)}</b></div>
+    <div class="kv"><span>Quota normale al mese</span><b>${eur(fi.normQuota)}</b></div>
+    <div class="btns"><button class="sm ok" onclick="fundDep('${r.id}')">Versa quota</button><button class="sm" onclick="fundWd('${r.id}')">Preleva</button><button class="sm" onclick="fundSet('${r.id}')">Correggi saldo</button><button class="sm" onclick="toggleFund('${r.id}')">${op?'Nascondi':'Movimenti'} (${mv.length})</button></div>
+    ${op?'<div class="det">'+(mv.map(m=>`<div class="row"><div>${fmtD(m.date)} <span class="tag t-${m.type=='dep'?'ok':'warn'}">${m.type=='dep'?'Versamento':m.type=='use'?'Usato per pagamento':'Prelievo'}</span><div class="mut">${esc(m.note||'')}</div></div><div class="btns"><b class="${m.type=='dep'?'pos':'neg'}">${m.type=='dep'?'+':'−'}${eur(m.amount)}</b>${m.type=='use'?'':`<button class="sm bad" onclick="delMove('${m.id}')">X</button>`}</div></div>`).join('')||'<div class="mut">Nessun movimento.</div>')+'</div>':''}</div>`}).join('')||'<div class="card mut">Nessun fondo. Crea una ricorrenza con “Accantona per questa spesa: Sì”, oppure attivalo da Gestione → Ricorrenze → Modifica.</div>';
+  $('fdTot').textContent=eur(fundsTotal());$('fdMonth').textContent=eur(mq);$('fdNorm').textContent=eur(nq);
+
+  // Categorie
+  $('catList').innerHTML=D.cats.map((c,i)=>`<div class="row"><div>${esc(c.name)} ${c.archived?'<span class="tag t-warn">Archiviata</span>':''}</div><div class="btns"><button class="sm" onclick="catRen(${i})">Rinomina</button><button class="sm" onclick="catArc(${i})">${c.archived?'Ripristina':'Archivia'}</button><button class="sm bad" onclick="catDel(${i})">X</button></div></div>`).join('');
+
+  const s=$('setForm').elements;if(document.activeElement?.form!==$('setForm')){s.start.value=D.settings.start;s.food.value=D.settings.food;s.cushion.value=D.settings.cushion;s.horizon.value=D.settings.horizon}
+
+  renderPatrimonio();
+  renderLoans();
+  renderStats();
+  renderBudgetForecast();
+}
+
+// ---------- STIMA BUDGET FUTURO & SPESE FISSE ----------
+function renderBudgetForecast(){
+  const activeRules=D.rules.filter(r=>r.active);
+  let monthlyDirect=0, monthlyAccrual=0, yearlyTot=0;
+  const rows=activeRules.map(r=>{
+    const pm=Math.max(periodMonths(r),1/30.44);
+    const eqMonth=r.unit==='months'&&r.every===1 ? r.amount : up2(r.amount/pm);
+    const isMonthly=r.unit==='months'&&r.every===1;
+    if(isMonthly)monthlyDirect=r2(monthlyDirect+r.amount);
+    else monthlyAccrual=r2(monthlyAccrual+eqMonth);
+    const yr=r2(r.amount*(12/pm));
+    yearlyTot=r2(yearlyTot+yr);
+    return {r,eqMonth,isMonthly,yr};
+  });
+  const fixedEq=r2(monthlyDirect+monthlyAccrual);
+
+  // Calcola entrate base e rate TFR rimanenti
+  const tfrRem=D.income.filter(i=>!i.done && i.name.toLowerCase().includes('tfr')).sort((a,b)=>a.date.localeCompare(b.date));
+  const tfrCount=tfrRem.length;
+  const tfrAmt=tfrCount?tfrRem[0].amount:0;
+  const pensList=D.income.filter(i=>i.name.toLowerCase().includes('pensione'));
+  const pensAmt=pensList.length?pensList[0].amount:1123;
+  const incWithTfr=r2(pensAmt+tfrAmt);
+  const incNoTfr=r2(pensAmt);
+
+  const freeWithTfr=r2(incWithTfr-fixedEq);
+  const freeNoTfr=r2(incNoTfr-fixedEq);
+  const foodWeek=+D.settings.food||0;
+  const foodMonthEst=r2(foodWeek*4.33);
+  const saveWithTfr=r2(freeWithTfr-foodMonthEst);
+  const saveNoTfr=r2(freeNoTfr-foodMonthEst);
+  const pctWithTfr=incWithTfr>0?Math.round(fixedEq/incWithTfr*100):0;
+  const pctNoTfr=incNoTfr>0?Math.round(fixedEq/incNoTfr*100):0;
+
+  // Card sintetica in Situazione
+  if($('sitBudgetBox')){
+    $('sitBudgetBox').innerHTML=`
+      <div class="row" style="border:0;padding:0 0 6px">
+        <h3 style="margin:0">🔮 Stima Budget Mensile & Spese Fisse</h3>
+        <button type="button" class="sm pri" onclick="switchSec('budget','🔮 Stima Budget Futuro')">Apri dettaglio 13 mesi</button>
+      </div>
+      <div class="kv"><span>Entrate base attuali (${tfrCount?`Pensione + TFR · restano <b>${tfrCount}</b> rate`:'Solo Pensione'})</span><b class="pos">${eur(tfrCount?incWithTfr:incNoTfr)} / mese</b></div>
+      <div class="kv"><span>Spese fisse reali al mese <span class="mut">(${eur(monthlyDirect)} mensili + ${eur(monthlyAccrual)} quota 4/6 mesi)</span></span><b class="neg">${eur(fixedEq)} / mese</b></div>
+      <div class="kv"><span><b>Ti resta libero dopo le spese fisse</b></span><span class="big pos">${eur(tfrCount?freeWithTfr:freeNoTfr)} / mese</span></div>
+      ${tfrCount?`<div class="mut" style="margin-top:4px">Quando finiranno le ${tfrCount} rate TFR (da Dic 2027), con la sola pensione (${eur(incNoTfr)}) ti resteranno comunque <b class="pos">${eur(freeNoTfr)} / mese</b> dopo le spese fisse.</div>`:''}
+    `;
+  }
+
+  if(!$('budgetHeroBox'))return;
+
+  // Hero KPI
+  $('budgetHeroBox').innerHTML=`
+    <h2>🔮 Il tuo Budget Futuro in Parole Semplici</h2>
+    <div class="mut" style="margin-bottom:10px;line-height:1.45">
+      Riepilogo automatico calcolato dalle tue <b>${activeRules.length} spese fisse attive</b> e dalle tue entrate programmate.
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="lbl">Spese di ogni mese</div><div class="val">${eur(monthlyDirect)}</div><div class="mut">Telefonia, Netflix, Energia, Google</div></div>
+      <div class="kpi"><div class="lbl">Quota per spese 4–6 mesi</div><div class="val">${eur(monthlyAccrual)}</div><div class="mut">Da mettere nei Fondi ogni mese</div></div>
+      <div class="kpi"><div class="lbl">Totale Spese Fisse / mese</div><div class="val neg">${eur(fixedEq)}</div><div class="mut">Costo medio reale mensile</div></div>
+      <div class="kpi"><div class="lbl">Totale Spese Fisse / anno</div><div class="val">${eur(yearlyTot)}</div><div class="mut">Somma su 12 mesi</div></div>
+    </div>
+  `;
+
+  // Lista chiara delle spese fisse
+  $('budgetFixedList').innerHTML=rows.length?rows.map(({r,eqMonth,isMonthly,yr})=>`
+    <div class="row it ${isMonthly?'blue':'warn'}">
+      <div>
+        <b>${esc(r.name)}</b> <span class="tag t-${isMonthly?'blue':'warn'}">${periodLabel(r)}</span>
+        <div class="mut">${esc(r.category)} · paghi ${eur(r.amount)} ${isMonthly?'ogni mese':'alla scadenza'} (~${eur(yr)}/anno)</div>
+      </div>
+      <div style="text-align:right">
+        <b>${eur(eqMonth)}</b>
+        <div class="mut">al mese</div>
+      </div>
+    </div>
+  `).join(''):'<div class="mut">Nessuna spesa fissa attiva. Aggiungile in "Da pagare".</div>';
+
+  // Confronto Con TFR vs Solo Pensione
+  $('budgetCompareBox').innerHTML=`
+    <div class="grid">
+      <div class="kpi" style="border-color:var(--ok)">
+        <div class="lbl">🟢 ORA: Con Pensione + TFR (${tfrCount} rate)</div>
+        <div class="kv" style="margin-top:6px"><span>Entrate al mese</span><b class="pos">${eur(incWithTfr)}</b></div>
+        <div class="kv"><span>− Spese fisse (${pctWithTfr}%)</span><b class="neg">${eur(fixedEq)}</b></div>
+        <div class="kv" style="border-top:1px dashed var(--line);padding-top:4px"><span><b>Libero dopo spese fisse</b></span><b class="pos">${eur(freeWithTfr)}</b></div>
+        <div class="kv"><span>− Alimentari stimati (${eur(foodWeek)}/sett)</span><span>${eur(foodMonthEst)}</span></div>
+        <div class="kv"><span><b>Margine extra / risparmio</b></span><b class="${saveWithTfr>=0?'pos':'neg'}">${eur(saveWithTfr)} / mese</b></div>
+      </div>
+      <div class="kpi" style="border-color:var(--blue)">
+        <div class="lbl">🔵 FUTURO: Solo Pensione (dopo le 12 rate)</div>
+        <div class="kv" style="margin-top:6px"><span>Entrate al mese</span><b class="pos">${eur(incNoTfr)}</b></div>
+        <div class="kv"><span>− Spese fisse (${pctNoTfr}%)</span><b class="neg">${eur(fixedEq)}</b></div>
+        <div class="kv" style="border-top:1px dashed var(--line);padding-top:4px"><span><b>Libero dopo spese fisse</b></span><b class="pos">${eur(freeNoTfr)}</b></div>
+        <div class="kv"><span>− Alimentari stimati (${eur(foodWeek)}/sett)</span><span>${eur(foodMonthEst)}</span></div>
+        <div class="kv"><span><b>Margine extra / risparmio</b></span><b class="${saveNoTfr>=0?'pos':'neg'}">${eur(saveNoTfr)} / mese</b></div>
+      </div>
+    </div>
+  `;
+
+  // Proiezione mese per mese (13 mesi da Dicembre 2026 o dal mese corrente)
+  const startYM=today()<='2026-12-01'?'2026-12':today().slice(0,7);
+  const [sy,sm]=startYM.split('-').map(Number);
+  const months=[];
+  for(let m=0;m<13;m++){
+    const d=new Date(sy,sm-1+m,1);
+    months.push(d.getFullYear()+'-'+pad(d.getMonth()+1));
+  }
+
+  // Calcola occorrenze di ogni regola nei 13 mesi
+  const dueByMonth={};
+  months.forEach(ym=>dueByMonth[ym]=[]);
+  const endLim=months[months.length-1]+'-31';
+  activeRules.forEach(r=>{
+    const skip=r.skip||[];
+    for(let k=0;k<500;k++){
+      const dt=step(r.start,r,k);
+      if(dt>endLim||(r.end&&dt>r.end))break;
+      const ym=dt.slice(0,7);
+      if(dueByMonth[ym] && !skip.includes(dt)){
+        dueByMonth[ym].push({name:r.name,amount:r.amount,isPeriodic:!(r.unit==='months'&&r.every===1)});
+      }
+    }
+  });
+
+  $('budgetTimelineBox').innerHTML=months.map(ym=>{
+    const [yy,mm]=ym.split('-').map(Number);
+    const mName=new Date(yy,mm-1,1).toLocaleDateString('it-IT',{month:'long',year:'numeric'});
+    const mIncs=D.income.filter(i=>i.date.startsWith(ym));
+    const incTot=r2(mIncs.reduce((a,i)=>a+i.amount,0));
+    const hasTfr=mIncs.some(i=>i.name.toLowerCase().includes('tfr'));
+    const dues=dueByMonth[ym]||[];
+    const dueTot=r2(dues.reduce((a,x)=>a+x.amount,0));
+    const periodicNames=dues.filter(x=>x.isPeriodic).map(x=>`${esc(x.name)} (${eur(x.amount)})`);
+    const left=r2(incTot-dueTot);
+    const cls=periodicNames.length?'warn':'ok';
+    return `
+      <div class="row it ${cls}">
+        <div>
+          <b style="text-transform:capitalize">${esc(mName)}</b>
+          <span class="tag t-${hasTfr?'ok':'blue'}">${hasTfr?'Pensione + TFR':'Solo Pensione'}</span>
+          ${periodicNames.length?`<span class="tag t-warn">Scadenze extra</span>`:''}
+          <div class="mut">Entrate: ${eur(incTot)} · Spese fisse in scadenza: ${eur(dueTot)}${periodicNames.length?' ('+periodicNames.join(', ')+')':''}</div>
+        </div>
+        <div style="text-align:right">
+          <b class="${left>=0?'pos':'neg'}">${eur(left)}</b>
+          <div class="mut">liberi nel mese</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ---------- RIEPILOGO PATRIMONIALE, CONTANTI PRECEDENTI E PRELIEVI ----------
+function renderPatrimonio(){
+  const opCash=balance(); // Contanti operativi da prelievi (es. 1.600 prelevati - 409 spesi = 1.191 €)
+  const priorCash=priorCashTotal(); // Contanti precedenti separati (es. 1.149 €)
+  const totCash=totalPhysicalCash(); // Totale contanti in mano (1.191 + 1.149 = 2.340 €)
+  const posta=r2(+D.settings.posta||0); // Posta (es. 100 €)
+  const uni=r2(+D.settings.unicredit||0); // UniCredit (es. 28 €)
+  const totBank=bankAccountsTotal(); // Totale banche/carte (128 €)
+  const funds=fundsTotal(); // Fondi accantonati
+  const credits=loansResidualTotal(); // Crediti personali fuori cassa
+  const totLiq=r2(totCash+totBank); // Liquidità complessiva (2.340 + 128 = 2.468 €)
+  const patTot=r2(totLiq+credits); // Patrimonio complessivo
+
+  const summaryHtml=(showButtons)=>`
+    <h2>🏛️ Riepilogo Contanti, Conti e Patrimonio</h2>
+    <div class="kv"><span>🟢 <b>Contanti da Prelievi (per Gestione Spese)</b></span><b class="${opCash<0?'neg':'pos'}">${eur(opCash)}</b></div>
+    <div class="kv"><span>🔒 <b>Contanti Precedenti (gestiti separatamente)</b></span><b>${eur(priorCash)}</b></div>
+    <div class="kv" style="border-top:1px dashed var(--line);margin-top:4px;padding-top:6px"><span>💵 <b>TOTALE CONTANTI IN MANO</b> <span class="mut">(${eur(opCash)} + ${eur(priorCash)})</span></span><span class="big pos">${eur(totCash)}</span></div>
+    <hr style="border-color:var(--line)">
+    <div class="kv">
+      <span>🏤 <b>Saldo Postepay / Posta</b></span>
+      <div class="btns" style="margin:0">
+        <b>${eur(posta)}</b>
+        ${posta>0?`<button class="sm ok" type="button" onclick="withdrawFromAccount('posta')">🏧 Preleva in Contanti</button>`:''}
+        <button class="sm" type="button" onclick="editAccountBal('posta')">✏️</button>
+      </div>
+    </div>
+    <div class="kv" style="margin-top:4px">
+      <span>🏦 <b>Saldo UniCredit</b></span>
+      <div class="btns" style="margin:0">
+        <b>${eur(uni)}</b>
+        ${uni>0?`<button class="sm ok" type="button" onclick="withdrawFromAccount('unicredit')">🏧 Preleva in Contanti</button>`:''}
+        <button class="sm" type="button" onclick="editAccountBal('unicredit')">✏️</button>
+      </div>
+    </div>
+    <div class="kv" style="padding-left:12px"><span class="mut">↳ Totale Saldi Bancari e Carte (Posta + UniCredit)</span><span class="mut"><b>${eur(totBank)}</b></span></div>
+    <div class="kv"><span>🐷 Fondi accantonati <span class="mut">(quota riservata per scadenze)</span></span><b>${eur(funds)}</b></div>
+    <div class="kv"><span>🤝 Crediti personali fuori cassa <span class="mut">(da ricevere)</span></span><b class="pos">${eur(credits)}</b></div>
+    <hr style="border-color:var(--line)">
+    <div class="kv"><span>💎 <b>PATRIMONIO COMPLESSIVO</b></span><span class="big ${patTot<0?'neg':'pos'}">${eur(patTot)}</span></div>
+    <div class="mut" style="margin-top:4px">Contanti totali (${eur(totCash)}) + Posta/UniCredit (${eur(totBank)}) + Crediti (${eur(credits)}) · Zero doppi conteggi.</div>
+    ${showButtons?`<div class="btns" style="margin-top:10px">
+      <button class="sm pri" type="button" onclick="switchSec('patrimonio','🏛️ Fondo Iniziale & Patrimonio')">🏧 Gestisci Prelievi, Posta, UniCredit e Fondo</button>
+      <button class="sm" type="button" onclick="switchSec('prestiti','🤝 Prestiti Fuori Cassa')">🤝 Prestiti Fuori Cassa (${eur(credits)})</button>
+    </div>`:''}
+  `;
+
+  if($('sitPatBox'))$('sitPatBox').innerHTML=summaryHtml(true);
+  if($('patSummaryBox'))$('patSummaryBox').innerHTML=summaryHtml(false);
+
+  // Riquadro Conti Posta e UniCredit nella sezione Patrimonio
+  if($('accountsBox')){
+    $('accountsBox').innerHTML=`
+      <div class="row it blue">
+        <div>
+          <b>🏤 Postepay / Posta</b>
+          <div class="mut">Premi “Preleva in Contanti” quando prelevi i soldi per aggiungerli alla Cassa Spese</div>
+        </div>
+        <div class="btns">
+          <b class="big">${eur(posta)}</b>
+          ${posta>0?`<button class="sm ok" type="button" onclick="withdrawFromAccount('posta')">🏧 Preleva in Contanti</button>`:''}
+          <button class="sm" type="button" onclick="editAccountBal('posta')">✏️ Modifica saldo</button>
+        </div>
+      </div>
+      <div class="row it blue">
+        <div>
+          <b>🏦 UniCredit</b>
+          <div class="mut">Premi “Preleva in Contanti” quando prelevi i soldi per aggiungerli alla Cassa Spese</div>
+        </div>
+        <div class="btns">
+          <b class="big">${eur(uni)}</b>
+          ${uni>0?`<button class="sm ok" type="button" onclick="withdrawFromAccount('unicredit')">🏧 Preleva in Contanti</button>`:''}
+          <button class="sm" type="button" onclick="editAccountBal('unicredit')">✏️ Modifica saldo</button>
+        </div>
+      </div>
+    `;
+  }
+
+  // Storico Prelievi in Contanti per la Cassa Spese
+  if($('wdTotTxt'))$('wdTotTxt').textContent=eur(withdrawalsTotal());
+  if($('wdList')){
+    const fromLbl=f=>({posta:'🏤 Da Posta',unicredit:'🏦 Da UniCredit',entrate:'💰 Da Entrate (Pensione/TFR)'}[f]||f);
+    const wRows=(D.withdrawals||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)).map(w=>`
+      <div class="row it ok">
+        <div>
+          <b>${esc(w.name)}</b> <span class="tag t-ok">${fromLbl(w.from)}</span>
+          <div class="mut">${fmtD(w.date)} · Aggiunto alla Cassa Spese</div>
+        </div>
+        <div class="btns">
+          <b class="pos">+${eur(w.amount)}</b>
+          <button class="sm" onclick="editWithdrawal('${w.id}')">Modifica</button>
+          <button class="sm bad" onclick="delWithdrawal('${w.id}')">X</button>
+        </div>
+      </div>
+    `).join('');
+    $('wdList').innerHTML=wRows||'<div class="mut">Nessun prelievo registrato.</div>';
+  }
+
+  // Riquadro Contanti Precedenti (gestiti separatamente)
+  if($('priorCashBox')){
+    const basePrior=r2(+D.settings.priorCash||0);
+    $('priorCashBox').innerHTML=`
+      <div class="row it warn">
+        <div>
+          <b>🔒 Contanti Precedenti (separati dalle spese)</b>
+          <div class="mut">Denaro preesistente prima di Pensione e TFR · Non viene intaccato dalle spese giornaliere</div>
+        </div>
+        <div class="btns">
+          <b class="big">${eur(basePrior)}</b>
+          <button class="sm" type="button" onclick="editPriorCash()">✏️ Modifica importo</button>
+        </div>
+      </div>
+    `;
+  }
+
+  // Eventuali altre voci del Fondo Precedente
+  const rows=(D.initialFunds||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)).map(f=>`<div class="row it ok">
+    <div>
+      <b>${esc(f.name)}</b>
+      <span class="tag t-${f.channel==='cash'?'warn':'blue'}">${f.channel==='cash'?'💵 Contanti Precedenti':'🏦 Banca / Carte'}</span>
+      <div class="mut">${fmtD(f.date)}${f.note?' · '+esc(f.note):''}</div>
+    </div>
+    <div class="btns">
+      <b>${eur(f.amount)}</b>
+      <button class="sm" onclick="editInitFund('${f.id}')">Modifica</button>
+      <button class="sm bad" onclick="delInitFund('${f.id}')">X</button>
+    </div>
+  </div>`);
+  if($('initFundList')){
+    $('initFundList').innerHTML=rows.join('');
+  }
+}
+
+// ---------- PRESTITI PERSONALI FUORI CASSA ----------
+const openLoanPersons=new Set();
+function toggleLoanHist(key){
+  openLoanPersons.has(key)?openLoanPersons.delete(key):openLoanPersons.add(key);
+  renderLoans();
+}
+
+function renderLoans(){
+  const persons=loansByPerson();
+  const totLoaned=r2(persons.reduce((a,p)=>a+p.loaned,0));
+  const totRepaid=r2(persons.reduce((a,p)=>a+p.repaid,0));
+  const totResidual=r2(persons.reduce((a,p)=>a+p.residual,0));
+
+  if($('loanPersonsList')){
+    $('loanPersonsList').innerHTML=persons.map(p=>`<option value="${esc(p.person)}">`).join('');
+  }
+
+  if($('loanKpiBox')){
+    $('loanKpiBox').innerHTML=`
+      <div class="kpi"><div class="lbl">Totale Prestato</div><div class="val">${eur(totLoaned)}</div><div class="mut">${persons.length} person${persons.length==1?'a':'e'}</div></div>
+      <div class="kpi"><div class="lbl">Totale Restituito</div><div class="val pos">${eur(totRepaid)}</div><div class="mut">rientrato in liquidità</div></div>
+      <div class="kpi"><div class="lbl">Credito Residuo Totale</div><div class="val ${totResidual>0?'pos':''}">${eur(totResidual)}</div><div class="mut">nel Patrimonio complessivo</div></div>
+    `;
+  }
+
+  if(!$('loanPersonsContainer'))return;
+  if(!persons.length){
+    $('loanPersonsContainer').innerHTML='<div class="card mut">Nessun prestito personale registrato. Aggiungi liberamente un nome e un importo dal modulo qui sopra.</div>';
+    return;
+  }
+
+  $('loanPersonsContainer').innerHTML=persons.map(p=>{
+    const key=p.person.toLowerCase();
+    const isOpen=openLoanPersons.has(key);
+    const pct=p.loaned>0?Math.min(100,Math.round(p.repaid/p.loaned*100)):100;
+    const statusTag=p.residual>0.009
+      ? `<span class="tag t-warn">Credito residuo: ${eur(p.residual)}</span>`
+      : `<span class="tag t-ok">Saldato (0,00 €)</span>`;
+
+    const movesHtml=p.moves.map(m=>{
+      const isRepay=m.type==='repay';
+      const cashBadge=isRepay
+        ? (m.affectCash!==false?'<span class="tag t-ok">+ Liquidità</span>':'<span class="tag t-blue">Fuori cassa</span>')
+        : (m.affectCash===true?'<span class="tag t-warn">Da liquidità</span>':'<span class="tag t-blue">Fuori cassa</span>');
+      return `<div class="row it ${isRepay?'ok':'warn'}">
+        <div>
+          <b>${isRepay?'📥 Restituzione':'📤 Prestito'}</b> ${cashBadge}
+          <div class="mut">${fmtD(m.date)}${m.note?' · '+esc(m.note):''}</div>
+        </div>
+        <div class="btns">
+          <b class="${isRepay?'pos':''}">${isRepay?'+':''}${eur(m.amount)}</b>
+          <button class="sm" onclick="editLoanMove('${m.id}')">Modifica</button>
+          <button class="sm bad" onclick="delLoanMove('${m.id}')">X</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    return `<div class="card">
+      <div class="row" style="border:0">
+        <div>
+          <b style="font-size:16px">👤 ${esc(p.person)}</b> ${statusTag}
+          <div class="mut">${p.moves.length} moviment${p.moves.length==1?'o':'i'} registrat${p.moves.length==1?'o':'i'} · restituito ${pct}%</div>
+        </div>
+        <span class="big ${p.residual>0?'pos':''}">${eur(p.residual)}</span>
+      </div>
+      <div class="bar"><i style="width:${pct}%;background:var(--ok)"></i></div>
+      <div class="kv"><span>Totale prestato</span><b>${eur(p.loaned)}</b></div>
+      <div class="kv"><span>Totale restituito</span><b class="pos">${eur(p.repaid)}</b></div>
+      <div class="kv"><span>Credito residuo da ricevere</span><b class="${p.residual>0?'pos':''}">${eur(p.residual)}</b></div>
+      <div class="btns" style="margin-top:8px">
+        ${p.residual>0?`<button class="sm ok" onclick="quickRepay('${esc(p.person).replace(/'/g,"\\'")}',${p.residual})">📥 Registra Restituzione</button>`:''}
+        <button class="sm pri" onclick="quickNewLoan('${esc(p.person).replace(/'/g,"\\'")}')">📤 Nuovo Prestito</button>
+        <button class="sm" onclick="toggleLoanHist('${esc(key).replace(/'/g,"\\'")}')">${isOpen?'▼ Nascondi storico':'▶ Storico movimenti'} (${p.moves.length})</button>
+        <button class="sm" onclick="renameLoanPerson('${esc(p.person).replace(/'/g,"\\'")}')">✏️ Rinomina</button>
+      </div>
+      ${isOpen?`<div class="det">${movesHtml}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+// ---------- STATISTICHE E GRAFICI SVG ----------
+const PALETTE=['#3b82f6','#2fb36d','#f0a020','#e5484d','#a855f7','#06b6d4','#ec4899','#84cc16','#f97316','#14b8a6'];
+
+function renderStats(){
+  const t=today();
+  const curM=t.slice(0,7);
+  if(!$('stMonth').value)$('stMonth').value=curM;
+  const rng=$('stRange').value;
+  const selM=$('stMonth').value||curM;
+  $('stMonthWrap').style.opacity=rng==='month'?'1':'0.5';
+
+  // Determina intervallo date per filtro spese fatte ed entrate incassate
+  let startD='0000-01-01', endD='9999-12-31', daysInPeriod=30;
+  if(rng==='month'){
+    startD=selM+'-01';
+    const [yy,mm]=selM.split('-').map(Number);
+    const lastDay=new Date(yy,mm,0).getDate();
+    endD=selM+'-'+pad(lastDay);
+    daysInPeriod=selM===curM?Math.max(1,new Date().getDate()):lastDay;
+  }else if(rng==='3m'){
+    startD=addDays(t,-90);endD=t;daysInPeriod=90;
+  }else if(rng==='6m'){
+    startD=addDays(t,-180);endD=t;daysInPeriod=180;
+  }else if(rng==='year'){
+    startD=t.slice(0,4)+'-01-01';endD=t.slice(0,4)+'-12-31';
+    daysInPeriod=Math.max(1,diffDays(startD,t)+1);
+  }
+
+  const paid=D.expense.filter(e=>{
+    if(!e.done)return false;
+    const d=e.paidDate||e.date;
+    return d>=startD && d<=endD;
+  });
+  const incs=D.income.filter(i=>i.done && i.date>=startD && i.date<=endD);
+
+  const totExp=r2(paid.reduce((a,e)=>a+(e.paidAmount??e.amount),0));
+  const totInc=r2(incs.reduce((a,i)=>a+i.amount,0));
+  const net=r2(totInc-totExp);
+  const savRate=totInc>0?Math.round((totInc-totExp)/totInc*100):null;
+  if(rng==='all' && paid.length){
+    const dates=paid.map(e=>e.paidDate||e.date).sort();
+    daysInPeriod=Math.max(1,diffDays(dates[0],dates[dates.length-1])+1);
+  }
+  const avgDay=r2(totExp/Math.max(1,daysInPeriod));
+
+  // 1) KPI Cards
+  $('stKpi').innerHTML=`
+    <div class="kpi"><div class="lbl">Spese nel periodo</div><div class="val neg">${eur(totExp)}</div><div class="mut">${paid.length} pagament${paid.length==1?'o':'i'}</div></div>
+    <div class="kpi"><div class="lbl">Entrate incassate</div><div class="val pos">${eur(totInc)}</div><div class="mut">${incs.length} entrat${incs.length==1?'a':'e'}</div></div>
+    <div class="kpi"><div class="lbl">Bilancio netto</div><div class="val ${net>=0?'pos':'neg'}">${net>=0?'+':''}${eur(net)}</div><div class="mut">${savRate!==null?`Tasso risparmio: <b>${savRate}%</b>`:'Nessuna entrata nel periodo'}</div></div>
+    <div class="kpi"><div class="lbl">Spesa media giornaliera</div><div class="val">${eur(avgDay)}</div><div class="mut">su ${daysInPeriod} giorni</div></div>
+  `;
+
+  // 2) Grafico a Ciambella (Donut) per Categoria
+  const byCat={};
+  paid.forEach(e=>{
+    const c=e.category||'Varie';
+    byCat[c]=r2((byCat[c]||0)+(e.paidAmount??e.amount));
+  });
+  const catArr=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+  if(!catArr.length){
+    $('stDonut').innerHTML='<div class="mut">Nessuna spesa registrata in questo periodo per generare il grafico.</div>';
+  }else{
+    const R=62, C=2*Math.PI*R;
+    let offset=0;
+    const circles=catArr.map(([cat,val],idx)=>{
+      const pct=totExp>0?val/totExp:0;
+      const len=pct*C;
+      const col=PALETTE[idx%PALETTE.length];
+      const svgArc=`<circle cx="80" cy="80" r="${R}" fill="transparent" stroke="${col}" stroke-width="22" stroke-dasharray="${len.toFixed(2)} ${(C-len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 80 80)"><title>${esc(cat)}: ${eur(val)} (${(pct*100).toFixed(1)}%)</title></circle>`;
+      offset+=len;
+      return svgArc;
+    }).join('');
+
+    const legend=catArr.map(([cat,val],idx)=>{
+      const pct=totExp>0?(val/totExp*100).toFixed(1):'0.0';
+      const col=PALETTE[idx%PALETTE.length];
+      return `<div class="leg-row"><div><span class="dot" style="background:${col}"></span><b>${esc(cat)}</b></div><div><b>${eur(val)}</b> <span class="tag t-blue">${pct}%</span></div></div>`;
+    }).join('');
+
+    $('stDonut').innerHTML=`
+      <div class="donut-wrap">
+        <svg width="160" height="160" viewBox="0 0 160 160">
+          <circle cx="80" cy="80" r="${R}" fill="transparent" stroke="#0f131b" stroke-width="22"></circle>
+          ${circles}
+          <text x="80" y="76" text-anchor="middle" fill="#9aa3b2" font-size="11">Totale</text>
+          <text x="80" y="94" text-anchor="middle" fill="#e8ecf2" font-size="13" font-weight="bold">${eur(totExp)}</text>
+        </svg>
+        <div class="legend">${legend}</div>
+      </div>
+    `;
+  }
+
+  // 3) Istogramma ultimi 6 mesi: Entrate vs Spese
+  const months6=[];
+  const baseDate=parse(selM+'-01');
+  for(let i=5;i>=0;i--){
+    const d=new Date(baseDate.getFullYear(),baseDate.getMonth()-i,1);
+    const ym=d.getFullYear()+'-'+pad(d.getMonth()+1);
+    const lbl=d.toLocaleDateString('it-IT',{month:'short',year:'2-digit'});
+    const mExp=r2(D.expense.filter(e=>e.done && (e.paidDate||e.date).startsWith(ym)).reduce((a,e)=>a+(e.paidAmount??e.amount),0));
+    const mInc=r2(D.income.filter(x=>x.done && x.date.startsWith(ym)).reduce((a,x)=>a+x.amount,0));
+    months6.push({ym,lbl,mExp,mInc});
+  }
+  const maxBar=Math.max(10,...months6.flatMap(m=>[m.mExp,m.mInc]));
+  const W=640, H=190, padB=32, padT=22, chartH=H-padB-padT;
+  const colW=W/months6.length;
+  const barsSvg=months6.map((m,idx)=>{
+    const xCenter=idx*colW + colW/2;
+    const hInc=Math.round((m.mInc/maxBar)*chartH);
+    const hExp=Math.round((m.mExp/maxBar)*chartH);
+    const yInc=padT+chartH-hInc;
+    const yExp=padT+chartH-hExp;
+    return `
+      <g>
+        <rect x="${xCenter-24}" y="${yInc}" width="21" height="${Math.max(2,hInc)}" rx="4" fill="#2fb36d"><title>Entrate ${m.lbl}: ${eur(m.mInc)}</title></rect>
+        <rect x="${xCenter+3}" y="${yExp}" width="21" height="${Math.max(2,hExp)}" rx="4" fill="#e5484d"><title>Spese ${m.lbl}: ${eur(m.mExp)}</title></rect>
+        ${m.mInc>0?`<text x="${xCenter-13}" y="${yInc-5}" text-anchor="middle" fill="#8ff0b7" font-size="10">${Math.round(m.mInc)}€</text>`:''}
+        ${m.mExp>0?`<text x="${xCenter+13}" y="${yExp-5}" text-anchor="middle" fill="#ffb3b5" font-size="10">${Math.round(m.mExp)}€</text>`:''}
+        <text x="${xCenter}" y="${H-10}" text-anchor="middle" fill="#9aa3b2" font-size="12" font-weight="${m.ym===selM?'bold':'normal'}">${esc(m.lbl)}</text>
+      </g>
+    `;
+  }).join('');
+  $('stMonthlyBars').innerHTML=`
+    <div style="display:flex;gap:14px;font-size:12px;margin-bottom:6px">
+      <span><span class="dot" style="background:#2fb36d"></span>Entrate incassate</span>
+      <span><span class="dot" style="background:#e5484d"></span>Spese pagate</span>
+    </div>
+    <svg class="chart-svg" viewBox="0 0 ${W} ${H}">
+      <line x1="10" y1="${padT+chartH}" x2="${W-10}" y2="${padT+chartH}" stroke="#2a3142" stroke-width="1"/>
+      ${barsSvg}
+    </svg>
+  `;
+
+  // 4) Andamento giornaliero e cumulativo delle spese nel mese selezionato (selM)
+  const [yr,mo]=selM.split('-').map(Number);
+  const numDays=new Date(yr,mo,0).getDate();
+  const dailyVals=new Array(numDays).fill(0);
+  D.expense.filter(e=>e.done && (e.paidDate||e.date).startsWith(selM)).forEach(e=>{
+    const dayNum=Number((e.paidDate||e.date).slice(8,10));
+    if(dayNum>=1 && dayNum<=numDays)dailyVals[dayNum-1]=r2(dailyVals[dayNum-1]+(e.paidAmount??e.amount));
+  });
+  const maxDayVal=Math.max(10,...dailyVals);
+  const dW=640, dH=160, dPadB=26, dPadT=18, dChartH=dH-dPadB-dPadT;
+  const stepX=(dW-20)/numDays;
+  const dayBars=dailyVals.map((v,i)=>{
+    const bh=Math.round((v/maxDayVal)*dChartH);
+    const bx=10+i*stepX;
+    const by=dPadT+dChartH-bh;
+    const showLbl=(i===0 || (i+1)%5===0 || i===numDays-1);
+    return `
+      <g>
+        <rect x="${(bx+1).toFixed(1)}" y="${by}" width="${Math.max(3,stepX-3).toFixed(1)}" height="${Math.max(2,bh)}" rx="2" fill="${v>0?'#3b82f6':'#1f2533'}">
+          <title>Giorno ${i+1}/${pad(mo)}: ${eur(v)}</title>
+        </rect>
+        ${showLbl?`<text x="${(bx+stepX/2).toFixed(1)}" y="${dH-7}" text-anchor="middle" fill="#9aa3b2" font-size="10">${i+1}</text>`:''}
+      </g>
+    `;
+  }).join('');
+  $('stDailyTrend').innerHTML=`
+    <div class="mut" style="margin-bottom:6px">Mese di riferimento: <b>${selM}</b> — passa il mouse o tocca le barre per vedere l'importo del singolo giorno.</div>
+    <svg class="chart-svg" viewBox="0 0 ${dW} ${dH}">
+      <line x1="10" y1="${dPadT+dChartH}" x2="${dW-10}" y2="${dPadT+dChartH}" stroke="#2a3142" stroke-width="1"/>
+      ${dayBars}
+    </svg>
+  `;
+
+  // 5) Spese Necessarie vs Facoltative + Top 5 Spese più alte nel periodo
+  const necTot=r2(paid.filter(e=>e.priority!=0).reduce((a,e)=>a+(e.paidAmount??e.amount),0));
+  const optTot=r2(paid.filter(e=>e.priority==0).reduce((a,e)=>a+(e.paidAmount??e.amount),0));
+  const necPct=totExp>0?Math.round(necTot/totExp*100):0;
+  const optPct=totExp>0?(100-necPct):0;
+  const top5=[...paid].sort((a,b)=>(b.paidAmount??b.amount)-(a.paidAmount??a.amount)).slice(0,5);
+
+  $('stPriorityAndTop').innerHTML=`
+    <div class="kv"><span>Necessarie: <b>${eur(necTot)}</b> (${necPct}%)</span><span>Facoltative: <b>${eur(optTot)}</b> (${optPct}%)</span></div>
+    <div class="bar" style="height:12px;display:flex;background:#0f131b">
+      <i style="width:${necPct}%;background:var(--blue)" title="Necessarie ${necPct}%"></i>
+      <i style="width:${optPct}%;background:var(--warn)" title="Facoltative ${optPct}%"></i>
+    </div>
+    <h3 style="margin-top:14px">🏆 Top 5 singole spese più alte del periodo</h3>
+    ${top5.length?top5.map((e,idx)=>`
+      <div class="row">
+        <div><b>${idx+1}. ${esc(e.name||e.category)}</b> <span class="tag t-blue">${esc(e.category)}</span><div class="mut">${fmtD(e.paidDate||e.date)}</div></div>
+        <b>${eur(e.paidAmount??e.amount)}</b>
+      </div>
+    `).join(''):'<div class="mut">Nessuna spesa nel periodo selezionato.</div>'}
+  `;
+}
+const openDays=new Set([today()]);
+function toggleDay(d){openDays.has(d)?openDays.delete(d):openDays.add(d);render()}
+
+// Dialog generico
+function ask(title,fields,onOk){const f=$('dlgForm');
+  f.innerHTML=`<h3>${title}</h3>`+fields.map(x=>x.type=='select'?`<label>${x.label}<select name="${x.name}">${x.options.map(o=>`<option value="${esc(o[0])}" ${o[0]==x.value?'selected':''}>${esc(o[1])}</option>`).join('')}</select></label>`:`<label>${x.label}<input name="${x.name}" type="${x.type||'text'}" value="${esc(x.value??'')}" ${x.type=='text'||!x.type?'':''}></label>`).join('')+`<div class="btns"><button value="ok" class="pri">Conferma</button><button value="no">Annulla</button></div>`;
+  $('dlg').onclose=()=>{if($('dlg').returnValue=='ok'){const v={};fields.forEach(x=>v[x.name]=f.elements[x.name].value);onOk(v)}};
+  $('dlg').returnValue='';$('dlg').showModal()}
+const catOpts=()=>D.cats.filter(c=>!c.archived).map(c=>[c.name,c.name]);
+const prOpts=[['1','Necessaria'],['0','Facoltativa']];
+
+// Azioni spese
+function pay(id){const e=D.expense.find(x=>x.id==id);const fr=e.ruleId&&D.rules.find(r=>r.id==e.ruleId&&r.fund);const fb=fr?Math.max(0,fundBal(fr.id)):0;ask('Segna pagata: '+esc(e.name)+(fr?'<div class="mut">Nel fondo: '+eur(fb)+'. L’importo viene preso prima dal fondo, il resto dal saldo.</div>':''),[{label:'Importo effettivo €',name:'a',value:String(e.amount).replace('.',',')},{label:'Data pagamento',name:'d',type:'date',value:today()}],v=>{
+  change(d=>{if(!dateOK(v.d))throw Error('Data non valida.');const x=d.expense.find(y=>y.id==id);x.paidAmount=cash(v.a);x.paidDate=v.d;x.done=true;x.noPaidDate=false;
+    if(fr){const use=r2(Math.min(x.paidAmount,Math.max(0,fundBal(fr.id))));if(use>0)d.moves.push({id:uid(),ruleId:fr.id,type:'use',amount:use,date:v.d,expId:x.id,note:'Pagamento scadenza '+fmtD(x.date)});
+      const rest=r2(x.paidAmount-use);say(use?('Pagato: '+eur(use)+' dal fondo'+(rest>0?', '+eur(rest)+' dal saldo':'')+'.'):'Fondo vuoto: pagato dal saldo.')}
+    else say('Pagamento registrato in “Spese fatte”.')})})}
+function editDue(id){
+  const e=D.expense.find(x=>x.id==id);
+  const r=e.ruleId?D.rules.find(x=>x.id==e.ruleId):null;
+  const curPer=r?(Object.keys(PERIODS).find(k=>PERIODS[k].every==r.every&&PERIODS[k].unit==r.unit)||'monthly'):'once';
+  const perOpts=[['once','Solo una volta (non ricorrente)'],...Object.entries(PERIODS).map(([k,v])=>[k,v.label])];
+  const fields=[
+    {label:'Nome',name:'n',value:e.name},
+    {label:'Importo €',name:'a',value:String(e.amount).replace('.',',')},
+    {label:r?'Prima scadenza / Data di riferimento':'Scadenza',name:'d',type:'date',value:e.date},
+    {label:'Ripetizione / Periodo',name:'per',type:'select',options:perOpts,value:curPer},
+    {label:'Categoria',name:'c',type:'select',options:catOpts(),value:e.category},
+    {label:'Priorità',name:'p',type:'select',options:prOpts,value:String(e.priority)}
+  ];
+  if(r){
+    fields.push(
+      {label:'Ultima scadenza (vuoto = nessuna)',name:'end',type:'date',value:r.end||''},
+      {label:'Accantona per questa spesa (Fondo)',name:'f',type:'select',options:[['0','No'],['1','Sì, crea/mantieni fondo']],value:r.fund?'1':'0'},
+      {label:'Margine % (bollette variabili)',name:'m',value:String(r.margin||0)}
+    );
+  }
+  ask(r?'Modifica spesa ricorrente (ricalcola tutte le date)':'Modifica scadenza',fields,v=>
+    change(d=>{
+      if(!dateOK(v.d))throw Error('Data non valida.');
+      const amt=cash(v.a);
+      const nm=v.n.trim();
+      if(!nm)throw Error('Inserisci il nome.');
+
+      if(v.per==='once'){
+        // Se era una ricorrenza e viene passata a "Solo una volta", rimuove la regola e tutte le altre scadenze non pagate
+        if(r){
+          d.rules=d.rules.filter(x=>x.id!=r.id);
+          d.expense=d.expense.filter(x=>!(x.ruleId==r.id && !x.done && x.id!=id));
+        }
+        const x=d.expense.find(y=>y.id==id);
+        if(x)Object.assign(x,{name:nm,amount:amt,date:v.d,origDate:v.d,category:v.c,priority:+v.p,ruleId:null});
+        say('Convertita in scadenza singola.');
+      }else{
+        const p=PERIODS[v.per];
+        if(r){
+          // Aggiorna la ricorrenza esistente e RICALCOLA TUTTE le scadenze non pagate (anche quelle passate/del mese corrente!)
+          const rx=d.rules.find(y=>y.id==r.id);
+          const endVal=v.end||'';
+          if(endVal && endVal<v.d)throw Error('L’ultima scadenza non può precedere la data iniziale.');
+          const mg=Number(String(v.m||0).replace(',','.'));
+          const isFund=v.f=='1';
+          Object.assign(rx,{name:nm,amount:amt,start:v.d,every:p.every,unit:p.unit,category:v.c,priority:+v.p,end:endVal,fund:isFund,margin:isFinite(mg)&&mg>=0?mg:0,skip:[]});
+          // Rimuove TUTTE le scadenze non pagate di questa ricorrenza così generate() creerà solo quelle del nuovo periodo!
+          d.expense=d.expense.filter(x=>!(x.ruleId==r.id && !x.done));
+          say('Periodo aggiornato a '+p.label+': tutte le scadenze sono state ricalcolate!');
+        }else{
+          // Era una scadenza singola e l'utente ha scelto un periodo ricorrente: trasformala in ricorrenza!
+          const newId=uid();
+          const isMultiMonth=(p.unit==='months'&&p.every>=2)||p.unit==='years';
+          d.expense=d.expense.filter(y=>y.id!=id);
+          d.rules.push({id:newId,name:nm,amount:amt,every:p.every,unit:p.unit,start:v.d,end:'',category:v.c,priority:+v.p,active:true,skip:[],fund:isMultiMonth,margin:0});
+          say('Trasformata in ricorrenza ('+p.label+')!');
+        }
+      }
+    })
+  );
+}
+function editPaid(id){const e=D.expense.find(x=>x.id==id);ask('Modifica spesa',[{label:'Nota',name:'n',value:e.name},{label:'Importo €',name:'a',value:String(e.paidAmount??e.amount).replace('.',',')},{label:'Data pagamento',name:'d',type:'date',value:e.paidDate},{label:'Categoria',name:'c',type:'select',options:catOpts(),value:e.category},{label:'Stato',name:'s',type:'select',options:[['1','Pagata'],['0','Riporta in “Da pagare”']],value:'1'}],v=>
+  change(d=>{const x=d.expense.find(y=>y.id==id);if(v.s=='0'){x.done=false;x.paidDate='';x.paidAmount=null;d.moves=d.moves.filter(m=>m.expId!=x.id);return}if(!dateOK(v.d))throw Error('Data non valida.');Object.assign(x,{name:v.n.trim(),paidAmount:cash(v.a),date:x.ruleId||x.origDate?x.date:v.d,paidDate:v.d,category:v.c,noPaidDate:false});if(!x.ruleId&&!x.origDate)x.amount=x.paidAmount}))}
+function delExp(id){
+  const e=D.expense.find(y=>y.id==id);
+  if(!e)return;
+  if(e.ruleId && !e.done){
+    const r=D.rules.find(x=>x.id==e.ruleId);
+    ask('Elimina spesa ricorrente: '+esc(e.name),[
+      {label:'Cosa vuoi eliminare?',name:'mode',type:'select',options:[
+        ['all','TUTTE le date ricorrenti e la ricorrenza ('+(r?periodLabel(r):'')+')'],
+        ['one','Solo questa singola data del '+fmtD(e.date)]
+      ],value:'all'}
+    ],v=>{
+      change(d=>{
+        if(v.mode==='all'){
+          d.moves=d.moves.filter(m=>m.ruleId!=e.ruleId && m.expId!=id);
+          d.rules=d.rules.filter(x=>x.id!=e.ruleId);
+          d.expense=d.expense.filter(x=>!(x.ruleId==e.ruleId && !x.done));
+          say('Ricorrenza e tutte le sue date future/scadute eliminate!');
+        }else{
+          const rx=d.rules.find(x=>x.id==e.ruleId);
+          if(rx){rx.skip=rx.skip||[];rx.skip.push(e.origDate||e.date)}
+          d.moves=d.moves.filter(m=>m.expId!=id);
+          d.expense=d.expense.filter(y=>y.id!=id);
+          say('Singola data eliminata.');
+        }
+      });
+    });
+    return;
+  }
+  if(!confirm('Eliminare questa voce?'))return;
+  change(d=>{
+    if(e.ruleId){const r=d.rules.find(r=>r.id==e.ruleId);if(r){r.skip=r.skip||[];r.skip.push(e.origDate||e.date)}}
+    d.moves=d.moves.filter(m=>m.expId!=id);
+    d.expense=d.expense.filter(y=>y.id!=id);
+  });
+}
+
+$('spForm').onsubmit=e=>{e.preventDefault();const f=e.target.elements;
+  if(change(d=>{if(!dateOK(f.date.value))throw Error('Data non valida.');const a=cash(f.amount.value);if(!a)throw Error('Inserisci un importo.');
+    d.expense.push({id:uid(),name:f.name.value.trim(),amount:a,date:f.date.value,category:f.category.value,priority:1,done:true,paidDate:f.date.value,paidAmount:a,ruleId:null})})){
+    openDays.add(f.date.value);f.amount.value='';f.name.value='';say('Spesa aggiunta e sincronizzata!')}};
+
+// Quando si seleziona un periodo lungo (2, 3, 4, 6, 12 mesi), propone automaticamente "Sì, crea un fondo" e mostra la quota mensile!
+$('ruleForm').elements.period.onchange=$('ruleForm').elements.amount.oninput=$('ruleForm').elements.margin.oninput=function(){
+  const f=$('ruleForm').elements;
+  const per=f.period.value;
+  const longPeriods=['2months','quarterly','4months','halfyear','yearly'];
+  if(this===f.period && longPeriods.includes(per)){
+    f.fund.value='1';
+  }
+  const rec=PERIODS[per];
+  const amt=Number(String(f.amount.value||0).replace(',','.'));
+  const mg=Number(String(f.margin.value||0).replace(',','.'))||0;
+  let hint=$('fundCalcHint');
+  if(!hint){
+    hint=document.createElement('div');
+    hint.id='fundCalcHint';
+    hint.className='mut';
+    hint.style.marginBottom='8px';
+    hint.style.color='var(--ok)';
+    f.fundStart.closest('.grid').after(hint);
+  }
+  if(rec && amt>0 && (rec.unit==='months'&&rec.every>=2 || rec.unit==='years')){
+    const months=rec.unit==='years'?rec.every*12:rec.every;
+    const totTarget=up2(amt*(1+mg/100));
+    const qMonth=up2(totTarget/months);
+    hint.innerHTML=`💡 <b>Calcolo automatico periodi lunghi (${rec.label}):</b> accantonando <b>${eur(qMonth)} al mese</b> nel Fondo, avrai i <b>${eur(totTarget)}</b> pronti alla scadenza senza pesare su un solo mese.`;
+  }else{
+    hint.innerHTML='';
+  }
+};
+
+$('ruleForm').onsubmit=e=>{e.preventDefault();
+  try{const f=e.target.elements;
+    const common={id:uid(),name:f.name.value.trim(),amount:cash(f.amount.value),category:f.category.value,priority:Number(f.priority.value)};
+    const start=f.start.value,end=f.end.value,period=f.period.value;
+    if(!common.name)throw Error('Inserisci il nome.');
+    if(!dateOK(start))throw Error('Inserisci una prima scadenza valida.');
+    if(end&&(!dateOK(end)||end<start))throw Error('L’ultima scadenza non può precedere la prima.');
+    let saved=false;
+    if(period==='once'){saved=change(d=>{d.expense.push({...common,date:start,done:false,paidDate:'',paidAmount:null,ruleId:null})})}
+    else{const rec=PERIODS[period];if(!rec)throw Error('Seleziona un periodo valido.');
+      const fund=f.fund.value=='1';const margin=Number(String(f.margin.value||0).replace(',','.'));if(!isFinite(margin)||margin<0)throw Error('Margine non valido.');const fs=cash(f.fundStart.value||0);
+      saved=change(d=>{d.rules.push({...common,every:rec.every,unit:rec.unit,start,end,active:true,skip:[],fund,margin});
+        if(fund&&fs>0)d.moves.push({id:uid(),ruleId:common.id,type:'dep',amount:fs,date:today(),note:'Saldo iniziale del fondo'})})}
+    if(saved){e.target.reset();f.start.value=today();f.margin.value=0;f.fundStart.value=0;catOptions();
+      say(period==='once'?'Scadenza singola aggiunta.':'Ricorrenza creata.')}
+  }catch(err){say(err.message)}};
+
+// Ricorrenze
+function ruleToggle(id){change(d=>{const r=d.rules.find(r=>r.id==id);r.active=!r.active})}
+function ruleDel(id){if(!confirm('Eliminare la ricorrenza? Le scadenze non pagate verranno rimosse, lo storico pagato resta.'))return;
+  change(d=>{const fb=fundBal(id);if(fb>0&&!confirm('Il fondo contiene '+eur(fb)+': tornerà disponibile nel saldo. Continuare?'))throw Error('Operazione annullata.');d.moves=d.moves.filter(m=>m.ruleId!=id);d.rules=d.rules.filter(r=>r.id!=id);d.expense=d.expense.filter(e=>!(e.ruleId==id&&!e.done))})}
+function ruleEdit(id){const r=D.rules.find(r=>r.id==id);const cur=Object.keys(PERIODS).find(k=>PERIODS[k].every==r.every&&PERIODS[k].unit==r.unit)||'monthly';
+  ask('Modifica ricorrenza',[{label:'Nome',name:'n',value:r.name},{label:'Importo €',name:'a',value:String(r.amount).replace('.',',')},{label:'Prima scadenza',name:'s',type:'date',value:r.start},{label:'Periodo',name:'p',type:'select',options:Object.entries(PERIODS).map(([k,v])=>[k,v.label]),value:cur},{label:'Categoria',name:'c',type:'select',options:catOpts(),value:r.category},{label:'Priorità',name:'pr',type:'select',options:prOpts,value:String(r.priority)},{label:'Ultima scadenza (vuoto = nessuna)',name:'e',type:'date',value:r.end},{label:'Accantona per questa spesa',name:'f',type:'select',options:[['0','No'],['1','Sì']],value:r.fund?'1':'0'},{label:'Margine % (bollette variabili)',name:'m',value:r.margin||0}],v=>
+  change(d=>{const x=d.rules.find(y=>y.id==id);const p=PERIODS[v.p];
+    if(!dateOK(v.s))throw Error('Prima scadenza non valida.');
+    if(v.e&&v.e<v.s)throw Error('Data finale non valida.');
+    const mg=Number(String(v.m||0).replace(',','.'));if(!isFinite(mg)||mg<0)throw Error('Margine non valido.');
+    if(v.f=='0'&&x.fund&&fundBal(id)>0&&!confirm('Disattivando il fondo, i '+eur(fundBal(id))+' accantonati tornano disponibili. Continuare?'))throw Error('Operazione annullata.');
+    if(v.f=='0')d.moves=d.moves.filter(m=>m.ruleId!=id||m.type=='use');
+    Object.assign(x,{name:v.n.trim(),amount:cash(v.a),start:v.s,every:p.every,unit:p.unit,category:v.c,priority:+v.pr,end:v.e,fund:v.f=='1',margin:mg,skip:[]});
+    // Rimuove TUTTE le scadenze non pagate (anche arretrate) di questa ricorrenza e le rigenera da zero col nuovo periodo!
+    d.expense=d.expense.filter(e=>!(e.ruleId==id&&!e.done));
+    say('Ricorrenza aggiornata e date ricalcolate!');
+  }))}
+
+// Entrate
+$('inForm').onsubmit=e=>{e.preventDefault();const f=e.target.elements;
+  if(change(d=>{if(!f.name.value.trim())throw Error('Inserisci il nome.');if(!dateOK(f.date.value))throw Error('Data non valida.');
+    const amt=cash(f.amount.value);const isDone=f.done.value=='1';const dest=f.dest?f.dest.value:'history';
+    const inc={id:uid(),name:f.name.value.trim(),amount:amt,date:f.date.value,done:isDone,dest};
+    d.income.push(inc);
+    if(isDone){
+      if(dest==='posta')d.settings.posta=r2((+d.settings.posta||0)+amt);
+      else if(dest==='unicredit')d.settings.unicredit=r2((+d.settings.unicredit||0)+amt);
+    }
+    generate();lastAuto=autoFund(inc)})){e.target.reset();f.date.value=today();say(lastAuto?'Entrata aggiunta. Messi nei fondi: '+eur(lastAuto)+'.':'Entrata aggiunta.')}};
+let lastAuto=0;
+function incDone(id){if(change(d=>{const i=d.income.find(i=>i.id==id);i.done=true;
+  if(i.dest==='posta')d.settings.posta=r2((+d.settings.posta||0)+i.amount);
+  else if(i.dest==='unicredit')d.settings.unicredit=r2((+d.settings.unicredit||0)+i.amount);
+  lastAuto=autoFund(i)}))say(lastAuto?'Incassata. Messi nei fondi: '+eur(lastAuto)+'.':'Entrata incassata.')}
+function delInc(id){if(confirm('Eliminare questa entrata? Anche i versamenti automatici ai fondi collegati verranno annullati.'))change(d=>{
+  const i=d.income.find(x=>x.id==id);
+  if(i&&i.done){
+    if(i.dest==='posta')d.settings.posta=Math.max(0,r2((+d.settings.posta||0)-i.amount));
+    else if(i.dest==='unicredit')d.settings.unicredit=Math.max(0,r2((+d.settings.unicredit||0)-i.amount));
+  }
+  d.moves=d.moves.filter(m=>m.incomeId!=id);d.income=d.income.filter(i=>i.id!=id)})}
+function editInc(id){const i=D.income.find(x=>x.id==id);ask('Modifica entrata',[{label:'Nome',name:'n',value:i.name},{label:'Importo €',name:'a',value:String(i.amount).replace('.',',')},{label:'Data',name:'d',type:'date',value:i.date},{label:'Stato',name:'s',type:'select',options:[['0','Prevista'],['1','Incassata']],value:i.done?'1':'0'},{label:'Destinazione',name:'dest',type:'select',options:[['history','📊 Solo storico Entrate (prelievo registrato a parte)'],['cash','💵 Prelevata tutta in Contanti (entra in Cassa Spese)'],['posta','🏤 Accredita su Posta'],['unicredit','🏦 Accredita su UniCredit']],value:i.dest||'history'}],v=>
+  change(d=>{if(!dateOK(v.d))throw Error('Data non valida.');const x=d.income.find(x=>x.id==id);Object.assign(x,{name:v.n.trim(),amount:cash(v.a),date:v.d,done:v.s=='1',dest:v.dest});if(!x.done){d.moves=d.moves.filter(m=>m.incomeId!=id);x.funded=false}else autoFund(x)}))}
+
+// Azioni fondi
+const openFunds=new Set();
+function toggleFund(id){openFunds.has(id)?openFunds.delete(id):openFunds.add(id);render()}
+function fundDep(id){const r=D.rules.find(r=>r.id==id);const fi=fundInfo(r);const q=quotaAt(r,today())||fi.monthQuota;
+  ask('Versa nel fondo: '+esc(r.name)+'<div class="mut">Quota consigliata fino alla prossima entrata: '+eur(q)+'</div>',[{label:'Importo €',name:'a',value:String(q).replace('.',',')},{label:'Data',name:'d',type:'date',value:today()}],v=>
+  change(d=>{const a=cash(v.a);if(!a)throw Error('Inserisci un importo.');if(!dateOK(v.d))throw Error('Data non valida.');d.moves.push({id:uid(),ruleId:id,type:'dep',amount:a,date:v.d,note:'Versamento manuale'})}))}
+function fundWd(id){const r=D.rules.find(r=>r.id==id);const b=fundBal(id);
+  ask('Preleva dal fondo: '+esc(r.name)+'<div class="mut">Disponibile nel fondo: '+eur(b)+'. Il prelievo torna nel saldo disponibile.</div>',[{label:'Importo €',name:'a',value:''},{label:'Motivo',name:'n',value:''}],v=>
+  change(d=>{const a=cash(v.a);if(!a)throw Error('Inserisci un importo.');if(a>b+1e-9)throw Error('Importo superiore al fondo.');d.moves.push({id:uid(),ruleId:id,type:'wd',amount:a,date:today(),note:v.n.trim()||'Prelievo'})}))}
+function fundSet(id){const r=D.rules.find(r=>r.id==id);const b=fundBal(id);
+  ask('Correggi saldo del fondo: '+esc(r.name),[{label:'Saldo reale del fondo €',name:'a',value:String(b).replace('.',',')}],v=>
+  change(d=>{const a=cash(v.a);const diff=r2(a-b);if(!diff)return;d.moves.push({id:uid(),ruleId:id,type:diff>0?'dep':'wd',amount:Math.abs(diff),date:today(),note:'Correzione saldo'})}))}
+function delMove(mid){if(confirm('Eliminare questo movimento del fondo?'))change(d=>{d.moves=d.moves.filter(m=>m.id!=mid)})}
+$('fdAuto').onchange=e=>change(d=>{d.settings.autoFund=e.target.value=='1'});
+
+// Categorie
+$('catForm').onsubmit=e=>{e.preventDefault();const n=e.target.c.value.trim();
+  if(change(d=>{if(d.cats.some(c=>c.name.toLowerCase()==n.toLowerCase()))throw Error('Categoria già presente.');d.cats.push({name:n,archived:false})}))e.target.reset()};
+function catRen(i){const old=D.cats[i].name;const n=(prompt('Nuovo nome',old)||'').trim();if(!n||n==old)return;
+  change(d=>{if(d.cats.some(c=>c.name==n))throw Error('Categoria già presente.');d.cats[i].name=n;[...d.expense,...d.rules].forEach(e=>{if(e.category==old)e.category=n})})}
+function catArc(i){change(d=>{const c=d.cats[i];if(!c.archived&&d.cats.filter(x=>!x.archived).length<2)throw Error('Serve almeno una categoria attiva.');c.archived=!c.archived})}
+function catDel(i){const old=D.cats[i].name;const used=[...D.expense,...D.rules].some(e=>e.category==old);const others=D.cats.filter((c,j)=>j!=i&&!c.archived);
+  if(!others.length)return say('Serve almeno un’altra categoria attiva.');
+  if(used){ask('Elimina “'+esc(old)+'”: sposta le voci in',[{label:'Categoria di destinazione',name:'t',type:'select',options:others.map(c=>[c.name,c.name]),value:others[0].name}],v=>
+    change(d=>{[...d.expense,...d.rules].forEach(e=>{if(e.category==old)e.category=v.t});d.cats=d.cats.filter(c=>c.name!=old)}))}
+  else if(confirm('Eliminare la categoria?'))change(d=>{d.cats=d.cats.filter(c=>c.name!=old)})}
+
+// ---------- AZIONI PRELIEVI IN CONTANTI, POSTA, UNICREDIT E CONTANTI PRECEDENTI ----------
+function withdrawFromAccount(acct){
+  const isPosta=acct==='posta';
+  const lbl=isPosta?'Posta':'UniCredit';
+  const curBal=r2(+D.settings[acct]||0);
+  ask('🏧 Preleva in Contanti da '+lbl+'<div class="mut">Saldo disponibile su '+lbl+': <b>'+eur(curBal)+'</b>.<br>L’importo prelevato verrà tolto da '+lbl+' e aggiunto subito ai tuoi <b>Contanti da Prelievi (Cassa Spese)</b>!</div>',[
+    {label:'Importo prelevato €',name:'a',value:String(curBal).replace('.',',')},
+    {label:'Data prelievo',name:'d',type:'date',value:today()},
+    {label:'Nota (facoltativa)',name:'n',value:'Prelievo contanti da '+lbl}
+  ],v=>{
+    change(d=>{
+      if(!dateOK(v.d))throw Error('Data non valida.');
+      const amt=cash(v.a);
+      if(!amt)throw Error('Inserisci un importo maggiore di zero.');
+      d.settings[acct]=Math.max(0,r2((+d.settings[acct]||0)-amt));
+      d.withdrawals.push({id:uid(),name:v.n.trim()||('Prelievo contanti da '+lbl),amount:amt,date:v.d,from:acct});
+      say('🏧 Prelevati '+eur(amt)+' da '+lbl+' e aggiunti ai Contanti per le Spese!');
+    });
+  });
+}
+
+function editAccountBal(acct){
+  const isPosta=acct==='posta';
+  const lbl=isPosta?'🏤 Saldo Posta':'🏦 Saldo UniCredit';
+  const curBal=r2(+D.settings[acct]||0);
+  ask('Modifica '+lbl,[
+    {label:'Nuovo saldo disponibile €',name:'a',value:String(curBal).replace('.',',')}
+  ],v=>{
+    change(d=>{
+      d.settings[acct]=cash(v.a);
+      say(lbl+' aggiornato a '+eur(d.settings[acct])+'.');
+    });
+  });
+}
+
+function editPriorCash(){
+  const cur=r2(+D.settings.priorCash||0);
+  ask('🔒 Modifica Contanti Precedenti (separati dalle spese)',[
+    {label:'Importo Contanti Precedenti €',name:'a',value:String(cur).replace('.',',')}
+  ],v=>{
+    change(d=>{
+      d.settings.priorCash=cash(v.a);
+      say('Contanti Precedenti aggiornati a '+eur(d.settings.priorCash)+'.');
+    });
+  });
+}
+
+$('wdForm').onsubmit=e=>{
+  e.preventDefault();
+  const f=e.target.elements;
+  if(change(d=>{
+    if(!dateOK(f.date.value))throw Error('Data non valida.');
+    const amt=cash(f.amount.value);
+    if(!amt)throw Error('Inserisci un importo maggiore di zero.');
+    const fr=f.from.value;
+    const defName=fr==='posta'?'Prelievo contanti da Posta':fr==='unicredit'?'Prelievo contanti da UniCredit':'Prelievo contanti da Entrate';
+    const nm=f.name.value.trim()||defName;
+    if(fr==='posta')d.settings.posta=Math.max(0,r2((+d.settings.posta||0)-amt));
+    else if(fr==='unicredit')d.settings.unicredit=Math.max(0,r2((+d.settings.unicredit||0)-amt));
+    d.withdrawals.push({id:uid(),name:nm,amount:amt,date:f.date.value,from:fr});
+  })){
+    e.target.reset();
+    f.date.value=today();
+    say('🏧 Prelievo aggiunto alla Cassa Spese!');
+  }
+};
+
+function editWithdrawal(id){
+  const w=(D.withdrawals||[]).find(x=>x.id==id);
+  if(!w)return;
+  ask('Modifica Prelievo in Contanti',[
+    {label:'Descrizione',name:'n',value:w.name},
+    {label:'Importo €',name:'a',value:String(w.amount).replace('.',',')},
+    {label:'Data',name:'d',type:'date',value:w.date},
+    {label:'Origine prelievo',name:'fr',type:'select',options:[
+      ['entrate','💰 Da Entrate effettive (Pensione / TFR)'],
+      ['posta','🏤 Da Posta'],
+      ['unicredit','🏦 Da UniCredit']
+    ],value:w.from||'entrate'}
+  ],v=>{
+    change(d=>{
+      const x=d.withdrawals.find(y=>y.id==id);
+      if(!x)return;
+      if(!dateOK(v.d))throw Error('Data non valida.');
+      const newAmt=cash(v.a);
+      if(!newAmt)throw Error('Importo non valido.');
+      // Ripristina eventuale vecchio addebito su Posta/UniCredit e applica il nuovo
+      if(x.from==='posta')d.settings.posta=r2((+d.settings.posta||0)+x.amount);
+      if(x.from==='unicredit')d.settings.unicredit=r2((+d.settings.unicredit||0)+x.amount);
+      if(v.fr==='posta')d.settings.posta=Math.max(0,r2((+d.settings.posta||0)-newAmt));
+      if(v.fr==='unicredit')d.settings.unicredit=Math.max(0,r2((+d.settings.unicredit||0)-newAmt));
+      Object.assign(x,{name:v.n.trim()||'Prelievo contanti',amount:newAmt,date:v.d,from:v.fr});
+      say('Prelievo aggiornato.');
+    });
+  });
+}
+
+function delWithdrawal(id){
+  const w=(D.withdrawals||[]).find(x=>x.id==id);
+  if(!w)return;
+  if(!confirm('Eliminare questo prelievo ('+w.name+' - '+eur(w.amount)+')? Se proveniva da Posta o UniCredit, l’importo tornerà sul conto.'))return;
+  change(d=>{
+    if(w.from==='posta')d.settings.posta=r2((+d.settings.posta||0)+w.amount);
+    if(w.from==='unicredit')d.settings.unicredit=r2((+d.settings.unicredit||0)+w.amount);
+    d.withdrawals=d.withdrawals.filter(x=>x.id!=id);
+    say('Prelievo eliminato.');
+  });
+}
+
+$('initFundForm').onsubmit=e=>{
+  e.preventDefault();
+  const f=e.target.elements;
+  if(change(d=>{
+    const nm=f.name.value.trim();
+    if(!nm)throw Error('Inserisci una descrizione.');
+    if(!dateOK(f.date.value))throw Error('Data non valida.');
+    const a=cash(f.amount.value);
+    if(!a)throw Error('Inserisci un importo maggiore di zero.');
+    const ch=f.channel.value==='cash'?'cash':'bank';
+    d.initialFunds.push({id:uid(),name:nm,amount:a,date:f.date.value,channel:ch,note:f.note.value.trim()});
+  })){
+    e.target.reset();
+    f.date.value=today();
+    say('Voce aggiunta al Fondo Precedente!');
+  }
+};
+
+function editInitFund(id){
+  const item=(D.initialFunds||[]).find(x=>x.id==id);
+  if(!item)return;
+  ask('Modifica voce Fondo Precedente',[
+    {label:'Descrizione',name:'n',value:item.name},
+    {label:'Importo €',name:'a',value:String(item.amount).replace('.',',')},
+    {label:'Data di riferimento',name:'d',type:'date',value:item.date},
+    {label:'Collocazione',name:'ch',type:'select',options:[['cash','💵 Contanti Precedenti'],['bank','🏦 Banca / Carte']],value:item.channel||'cash'},
+    {label:'Note facoltative',name:'nt',value:item.note||''}
+  ],v=>{
+    change(d=>{
+      const x=d.initialFunds.find(y=>y.id==id);
+      if(!x)return;
+      if(!v.n.trim())throw Error('Inserisci la descrizione.');
+      if(!dateOK(v.d))throw Error('Data non valida.');
+      const newAmt=cash(v.a);
+      if(!newAmt)throw Error('Inserisci un importo valido.');
+      Object.assign(x,{name:v.n.trim(),amount:newAmt,date:v.d,channel:v.ch==='cash'?'cash':'bank',note:v.nt.trim()});
+      say('Voce del Fondo Precedente aggiornata.');
+    });
+  });
+}
+
+function delInitFund(id){
+  const item=(D.initialFunds||[]).find(x=>x.id==id);
+  if(!item)return;
+  if(!confirm('Eliminare questa voce dal Fondo Precedente ('+item.name+')?'))return;
+  change(d=>{
+    d.initialFunds=d.initialFunds.filter(x=>x.id!=id);
+    say('Voce rimossa dal Fondo Precedente.');
+  });
+}
+
+// ---------- AZIONI PRESTITI PERSONALI FUORI CASSA ----------
+$('loanTypeSel').onchange=function(){
+  const isRepay=this.value==='repay';
+  const sel=$('loanCashSel');
+  if(isRepay){
+    sel.innerHTML=`
+      <option value="1" selected>Aumenta la Cassa Spese disponibile (senza creare nuova entrata)</option>
+      <option value="0">Già conteggiata / Fuori cassa (non varia la Cassa Spese)</option>
+    `;
+  }else{
+    sel.innerHTML=`
+      <option value="0" selected>Fuori cassa / Preesistente (non scala la Cassa Spese attuale)</option>
+      <option value="1">Prelevato dalla Cassa Spese attuale (scala il saldo disponibile)</option>
+    `;
+  }
+};
+
+$('loanForm').onsubmit=e=>{
+  e.preventDefault();
+  const f=e.target.elements;
+  if(change(d=>{
+    const person=f.person.value.trim();
+    if(!person)throw Error('Inserisci il nome della persona.');
+    if(!dateOK(f.date.value))throw Error('Data non valida.');
+    const amt=cash(f.amount.value);
+    if(!amt)throw Error('Inserisci un importo maggiore di zero.');
+    const tp=f.type.value==='repay'?'repay':'loan';
+    const aff=f.affectCash.value==='1';
+    d.loans.push({id:uid(),person,type:tp,amount:amt,date:f.date.value,affectCash:aff,note:f.note.value.trim()});
+    openLoanPersons.add(person.toLowerCase());
+  })){
+    const tp=f.type.value;
+    f.amount.value='';
+    f.note.value='';
+    say(tp==='repay'?'Restituzione registrata! Liquidità e credito residuo aggiornati.':'Prestito personale registrato!');
+  }
+};
+
+function quickRepay(personName,residualAmt){
+  ask('📥 Registra Restituzione da '+esc(personName)+'<div class="mut">Credito residuo attuale: <b>'+eur(residualAmt)+'</b>.<br>La somma ricevuta aumenta la liquidità e riduce il credito residuo senza generare una nuova entrata economica.</div>',[
+    {label:'Importo restituito € (parziale o totale)',name:'a',value:String(residualAmt).replace('.',',')},
+    {label:'Data restituzione',name:'d',type:'date',value:today()},
+    {label:'Dove aggiungi i soldi ricevuti?',name:'dest',type:'select',options:[
+      ['opCash','💵 In Cassa Spese (aumenta i Contanti per Spese)'],
+      ['priorCash','🔒 Nei Contanti Precedenti (separati)'],
+      ['posta','🏤 Su Posta (aumenta saldo Posta)'],
+      ['unicredit','🏦 Su UniCredit (aumenta saldo UniCredit)']
+    ],value:'opCash'},
+    {label:'Note facoltative',name:'nt',value:''}
+  ],v=>{
+    change(d=>{
+      if(!dateOK(v.d))throw Error('Data non valida.');
+      const amt=cash(v.a);
+      if(!amt)throw Error('Inserisci un importo valido.');
+      const isOpCash=v.dest==='opCash';
+      if(v.dest==='priorCash')d.settings.priorCash=r2((+d.settings.priorCash||0)+amt);
+      else if(v.dest==='posta')d.settings.posta=r2((+d.settings.posta||0)+amt);
+      else if(v.dest==='unicredit')d.settings.unicredit=r2((+d.settings.unicredit||0)+amt);
+      d.loans.push({id:uid(),person:personName,type:'repay',amount:amt,date:v.d,affectCash:isOpCash,dest:v.dest,note:v.nt.trim()});
+      openLoanPersons.add(personName.toLowerCase());
+      say('Restituzione di '+eur(amt)+' da '+personName+' registrata!');
+    });
+  });
+}
+
+function quickNewLoan(personName){
+  ask('📤 Nuovo Prestito a '+esc(personName),[
+    {label:'Importo prestato €',name:'a',value:''},
+    {label:'Data del prestito',name:'d',type:'date',value:today()},
+    {label:'Origine della somma',name:'aff',type:'select',options:[
+      ['0','Fuori cassa / Preesistente (non scala la Cassa Spese attuale)'],
+      ['1','Prelevato dalla Cassa Spese attuale (scala il saldo disponibile)']
+    ],value:'0'},
+    {label:'Note facoltative',name:'nt',value:''}
+  ],v=>{
+    change(d=>{
+      if(!dateOK(v.d))throw Error('Data non valida.');
+      const amt=cash(v.a);
+      if(!amt)throw Error('Inserisci un importo valido.');
+      d.loans.push({id:uid(),person:personName,type:'loan',amount:amt,date:v.d,affectCash:v.aff==='1',note:v.nt.trim()});
+      openLoanPersons.add(personName.toLowerCase());
+      say('Nuovo prestito a '+personName+' registrato!');
+    });
+  });
+}
+
+function editLoanMove(id){
+  const m=(D.loans||[]).find(x=>x.id==id);
+  if(!m)return;
+  ask('Modifica registrazione prestito / restituzione',[
+    {label:'Nome della persona',name:'p',value:m.person},
+    {label:'Tipo movimento',name:'t',type:'select',options:[
+      ['loan','📤 Prestito erogato'],
+      ['repay','📥 Restituzione ricevuta']
+    ],value:m.type},
+    {label:'Importo €',name:'a',value:String(m.amount).replace('.',',')},
+    {label:'Data',name:'d',type:'date',value:m.date},
+    {label:'Tocca la Cassa Spese (Contanti da prelievi)?',name:'aff',type:'select',options:[
+      ['1','Sì (scala Cassa Spese se prestito / aumenta Cassa Spese se restituzione)'],
+      ['0','No (fuori cassa / preesistente)']
+    ],value:m.affectCash?'1':'0'},
+    {label:'Note facoltative',name:'nt',value:m.note||''}
+  ],v=>{
+    change(d=>{
+      const x=d.loans.find(y=>y.id==id);
+      if(!x)return;
+      const nm=v.p.trim();
+      if(!nm)throw Error('Inserisci il nome della persona.');
+      if(!dateOK(v.d))throw Error('Data non valida.');
+      const amt=cash(v.a);
+      if(!amt)throw Error('Inserisci un importo valido.');
+      Object.assign(x,{person:nm,type:v.t==='repay'?'repay':'loan',amount:amt,date:v.d,affectCash:v.aff==='1',note:v.nt.trim()});
+      say('Registrazione aggiornata.');
+    });
+  });
+}
+
+function delLoanMove(id){
+  const m=(D.loans||[]).find(x=>x.id==id);
+  if(!m)return;
+  if(!confirm('Eliminare questa registrazione ('+(m.type==='repay'?'Restituzione':'Prestito')+' di '+eur(m.amount)+' - '+m.person+')?'))return;
+  change(d=>{
+    d.loans=d.loans.filter(x=>x.id!=id);
+    say('Registrazione eliminata.');
+  });
+}
+
+function renameLoanPerson(oldName){
+  const n=(prompt('Nuovo nome per '+oldName+':',oldName)||'').trim();
+  if(!n || n===oldName)return;
+  change(d=>{
+    d.loans.forEach(l=>{
+      if(l.person.toLowerCase()===oldName.toLowerCase())l.person=n;
+    });
+    say('Nominativo aggiornato in '+n+'.');
+  });
+}
+
+// Impostazioni e backup
+function exportBackupNow(){
+  const b=new Blob([JSON.stringify(D,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(b);
+  a.download='risparmio_guidato_backup_'+today()+'.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  say('💾 Copia di sicurezza (JSON) scaricata!');
+}
+
+$('setForm').onsubmit=e=>{e.preventDefault();const f=e.target.elements;
+  if(change(d=>{const sv=String(f.start.value).replace(',','.');const st=Number(sv);if(!isFinite(st))throw Error('Saldo non valido.');
+    const h=parseInt(f.horizon.value);if(!(h>=1))throw Error('Orizzonte non valido.');
+    d.settings={...d.settings,start:Math.round(st*100)/100,food:cash(f.food.value),cushion:cash(f.cushion.value),horizon:h}}))say('Impostazioni salvate.')};
+$('exp').onclick=exportBackupNow;
+$('impB').onclick=()=>$('imp').click();
+$('imp').onchange=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!confirm('Sostituire i dati attuali con il backup?'))return;D=normalize(x);generate();save();render();say('Backup importato e sincronizzato!')}catch{say('File di backup non valido.')}e.target.value=''};r.readAsText(file)};
+$('reset').onclick=()=>{if(confirm('Cancellare TUTTI i dati?')&&confirm('Conferma definitiva: l’operazione non è reversibile.')){D=blank();save();render();say('Dati cancellati.')}};
+
+// ---------- NAVIGAZIONE MENU STILE EXCEL ----------
+function closeAllMenus(){
+  document.querySelectorAll('#excelBar .m-grp.open').forEach(g=>g.classList.remove('open'));
+}
+function switchSec(secId,labelTxt){
+  closeAllMenus();
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===secId));
+  document.querySelectorAll('#excelBar .m-item[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===secId));
+  document.querySelectorAll('#excelBar .m-grp').forEach(g=>{
+    const hasActive=!!g.querySelector(`.m-item[data-s="${secId}"]`) || (secId==='gest' && g.querySelector('[data-menu="file"]'));
+    const btn=g.querySelector('.m-btn');
+    if(btn)btn.classList.toggle('active-sec',hasActive);
+  });
+  if(labelTxt && $('curSecLbl'))$('curSecLbl').textContent=labelTxt;
+  window.scrollTo(0,0);
+}
+
+$('excelBar').addEventListener('click',e=>{
+  const mb=e.target.closest('.m-btn');
+  if(mb){
+    e.stopPropagation();
+    const grp=mb.closest('.m-grp');
+    const wasOpen=grp.classList.contains('open');
+    closeAllMenus();
+    if(!wasOpen)grp.classList.add('open');
+    return;
+  }
+  const mi=e.target.closest('.m-item');
+  if(mi){
+    closeAllMenus();
+  }
+});
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#excelBar'))closeAllMenus();
+});
+
+['vPer','vFrom','vTo','fMonth','fCat','stRange','stMonth'].forEach(id=>$(id).onchange=render);
+
+// Avvio
+load();
+$('fMonth').value=today().slice(0,7);
+$('stMonth').value=today().slice(0,7);
+$('spForm').elements.date.value=today();$('ruleForm').elements.start.value=today();$('inForm').elements.date.value=today();
+$('wdForm').elements.date.value=today();$('initFundForm').elements.date.value=today();$('loanForm').elements.date.value=today();
+$('vFrom').value=today();$('vTo').value=addDays(today(),30);
+generate();
+localStorage.setItem(KEY,JSON.stringify(D));
+render();
+updateSyncPanelUI();
+if(secretWord)cloudPullNow(false);
+</script>
+</body>
+</html>
