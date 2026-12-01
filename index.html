@@ -322,6 +322,12 @@ dialog::backdrop{background:#0009}
   <div class="card"><h3>🟠 Oggi e prossimi 7 giorni <span id="totWarn" class="mut"></span></h3><div id="lWarn"></div></div>
   <div class="card"><h3>🔵 Successive <span id="totBlue" class="mut"></span></h3><div id="lBlue"></div></div>
   <div class="card"><div class="kv"><span>Totale da uscire (scadute + periodo)</span><b id="totAll"></b></div></div>
+  <div class="card">
+    <div class="row" style="border:0;padding:0">
+      <div><b>📅 Promemoria su Google Calendar</b><div class="mut">Scarica tutte le spese ricorrenti attive con avviso automatico (1 giorno prima) e importale su Google Calendar.</div></div>
+      <button type="button" class="pri sm" onclick="exportRulesICS()">Scarica .ics</button>
+    </div>
+  </div>
 </section>
 
 <!-- FONDI -->
@@ -469,7 +475,13 @@ dialog::backdrop{background:#0009}
     </div>
   </div>
 
-  <div class="card"><h2>Ricorrenze</h2><div id="ruleList"></div></div>
+  <div class="card">
+    <div class="row" style="border:0;padding:0 0 8px">
+      <h2 style="margin:0">Ricorrenze</h2>
+      <button type="button" class="sm pri" onclick="exportRulesICS()">📅 Esporta tutte su Google Calendar (.ics)</button>
+    </div>
+    <div id="ruleList"></div>
+  </div>
   <div class="card">
     <h2>Categorie</h2>
     <form id="catForm" class="btns"><input name="c" placeholder="Nuova categoria" style="flex:1" required><button class="pri">Aggiungi</button></form>
@@ -1165,7 +1177,7 @@ function render(){catOptions();const t=today();
   $('inList').innerHTML=[...D.income].sort((a,b)=>b.date.localeCompare(a.date)).map(i=>`<div class="row it ${i.done?'ok':'blue'}"><div><b>${esc(i.name)}</b> <span class="tag t-${i.done?'ok':'blue'}">${i.done?'Incassata':'Prevista'}</span> <span class="tag t-blue">${destLabel(i.dest)}</span><div class="mut">${fmtD(i.date)}</div></div><div class="btns"><b>${eur(i.amount)}</b>${i.done?'':`<button class="sm ok" onclick="incDone('${i.id}')">Incassa</button>`}<button class="sm" onclick="editInc('${i.id}')">Modifica</button><button class="sm bad" onclick="delInc('${i.id}')">X</button></div></div>`).join('')||'<div class="mut">Nessuna entrata.</div>';
 
   // Ricorrenze
-  $('ruleList').innerHTML=D.rules.map(r=>`<div class="row it ${r.active?'ok':''}"><div><b>${esc(r.name)}</b> <span class="tag t-${r.active?'ok':'warn'}">${r.active?'Attiva':'Sospesa'}</span><div class="mut">${periodLabel(r)} · dal ${fmtD(r.start)}${r.end?' al '+fmtD(r.end):''} · ${esc(r.category)} · ${r.priority?'Necessaria':'Facoltativa'}${r.fund?' · <span class="pos">fondo '+eur(fundBal(r.id))+'</span>':''}</div></div><div class="btns"><b>${eur(r.amount)}</b><button class="sm" onclick="ruleEdit('${r.id}')">Modifica</button><button class="sm" onclick="ruleToggle('${r.id}')">${r.active?'Sospendi':'Riattiva'}</button><button class="sm bad" onclick="ruleDel('${r.id}')">X</button></div></div>`).join('')||'<div class="mut">Nessuna ricorrenza. Aggiungile da “Da pagare”.</div>';
+  $('ruleList').innerHTML=D.rules.map(r=>`<div class="row it ${r.active?'ok':''}"><div><b>${esc(r.name)}</b> <span class="tag t-${r.active?'ok':'warn'}">${r.active?'Attiva':'Sospesa'}</span><div class="mut">${periodLabel(r)} · dal ${fmtD(r.start)}${r.end?' al '+fmtD(r.end):''} · ${esc(r.category)} · ${r.priority?'Necessaria':'Facoltativa'}${r.fund?' · <span class="pos">fondo '+eur(fundBal(r.id))+'</span>':''}</div></div><div class="btns"><b>${eur(r.amount)}</b><button class="sm pri" title="Aggiungi a Google Calendar" onclick="openGCalRule('${r.id}')">📅</button><button class="sm" onclick="ruleEdit('${r.id}')">Modifica</button><button class="sm" onclick="ruleToggle('${r.id}')">${r.active?'Sospendi':'Riattiva'}</button><button class="sm bad" onclick="ruleDel('${r.id}')">X</button></div></div>`).join('')||'<div class="mut">Nessuna ricorrenza. Aggiungile da “Da pagare”.</div>';
 
   // Fondi
   const FR=D.rules.filter(r=>r.fund);let mq=0,nq=0;
@@ -1921,6 +1933,63 @@ $('ruleForm').onsubmit=e=>{e.preventDefault();
 function ruleToggle(id){change(d=>{const r=d.rules.find(r=>r.id==id);r.active=!r.active})}
 function ruleDel(id){if(!confirm('Eliminare la ricorrenza? Le scadenze non pagate verranno rimosse, lo storico pagato resta.'))return;
   change(d=>{const fb=fundBal(id);if(fb>0&&!confirm('Il fondo contiene '+eur(fb)+': tornerà disponibile nel saldo. Continuare?'))throw Error('Operazione annullata.');d.moves=d.moves.filter(m=>m.ruleId!=id);d.rules=d.rules.filter(r=>r.id!=id);d.expense=d.expense.filter(e=>!(e.ruleId==id&&!e.done))})}
+
+function ruleRRule(r){
+  const map={days:'DAILY',weeks:'WEEKLY',months:'MONTHLY',years:'YEARLY'};
+  const freq=map[r.unit]||'MONTHLY';
+  let rule=`FREQ=${freq};INTERVAL=${Math.max(1,+r.every||1)}`;
+  if(r.end)rule+=`;UNTIL=${r.end.replace(/-/g,'')}T235959`;
+  return rule;
+}
+function openGCalRule(id){
+  const r=D.rules.find(x=>x.id==id);
+  if(!r)return;
+  const nd=nextDue(r);
+  const dt=(nd?nd.date:r.start).replace(/-/g,'');
+  const title=`💸 ${r.name} (${eur(r.amount)})`;
+  const details=`Spesa ricorrente Risparmio Guidato\nCategoria: ${r.category}\nPeriodo: ${periodLabel(r)}\nImporto: ${eur(r.amount)}`;
+  const url=`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${dt}T090000/${dt}T093000&recur=${encodeURIComponent('RRULE:'+ruleRRule(r))}&details=${encodeURIComponent(details)}`;
+  window.open(url,'_blank','noopener');
+}
+function exportRulesICS(){
+  const act=D.rules.filter(r=>r.active);
+  if(!act.length){say('Nessuna spesa ricorrenza attiva da esportare.');return}
+  const icsEsc=s=>String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+  const nowStamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Risparmio Guidato//IT','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  act.forEach(r=>{
+    const dt=r.start.replace(/-/g,'');
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:${r.id}@risparmioguidato.local`,
+      `DTSTAMP:${nowStamp}`,
+      `DTSTART:${dt}T090000`,
+      `DTEND:${dt}T093000`,
+      `RRULE:${ruleRRule(r)}`,
+      `SUMMARY:${icsEsc(`💸 ${r.name} (${eur(r.amount)})`)}`,
+      `DESCRIPTION:${icsEsc(`Spesa ricorrente: ${r.name} - ${eur(r.amount)} (${periodLabel(r)}, ${r.category})`)}`,
+      'BEGIN:VALARM',
+      'TRIGGER:-P1D',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${icsEsc(`Domani scade: ${r.name} (${eur(r.amount)})`)}`,
+      'END:VALARM',
+      'BEGIN:VALARM',
+      'TRIGGER:PT0M',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${icsEsc(`Oggi scade: ${r.name} (${eur(r.amount)})`)}`,
+      'END:VALARM',
+      'END:VEVENT'
+    );
+  });
+  lines.push('END:VCALENDAR');
+  const blob=new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='spese_ricorrenti_google_calendar.ics';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+  say('File .ics scaricato! Importalo in Google Calendar.');
+}
 function ruleEdit(id){const r=D.rules.find(r=>r.id==id);const cur=Object.keys(PERIODS).find(k=>PERIODS[k].every==r.every&&PERIODS[k].unit==r.unit)||'monthly';
   ask('Modifica ricorrenza',[{label:'Nome',name:'n',value:r.name},{label:'Importo €',name:'a',value:String(r.amount).replace('.',',')},{label:'Prima scadenza',name:'s',type:'date',value:r.start},{label:'Periodo',name:'p',type:'select',options:Object.entries(PERIODS).map(([k,v])=>[k,v.label]),value:cur},{label:'Categoria',name:'c',type:'select',options:catOpts(),value:r.category},{label:'Priorità',name:'pr',type:'select',options:prOpts,value:String(r.priority)},{label:'Ultima scadenza (vuoto = nessuna)',name:'e',type:'date',value:r.end},{label:'Accantona per questa spesa',name:'f',type:'select',options:[['0','No'],['1','Sì']],value:r.fund?'1':'0'},{label:'Margine % (bollette variabili)',name:'m',value:r.margin||0}],v=>
   change(d=>{const x=d.rules.find(y=>y.id==id);const p=PERIODS[v.p];
