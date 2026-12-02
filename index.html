@@ -693,7 +693,8 @@ async function sendRemoteData(word,dataObj){
       const res=await fetch(url,{
         method:'POST',
         headers:{'Content-Type':'text/plain;charset=UTF-8'},
-        body:payloadStr
+        body:payloadStr,
+        keepalive:payloadStr.length<60000
       });
       if(res.status===429){
         await new Promise(r=>setTimeout(r,1500));
@@ -897,6 +898,20 @@ function copySyncCode(){
   navigator.clipboard?.writeText(secretWord);
   say('Parola Segreta copiata!');
 }
+
+// Su smartphone il browser mette in pausa le pagine in background: quando torni sull'app o torni online, ricontrolla subito il Cloud!
+document.addEventListener('visibilitychange',()=>{
+  if(!secretWord)return;
+  if(document.visibilityState==='hidden' && pendingPush){
+    clearTimeout(pushTimeout);pushTimeout=null;
+    cloudPushNow(false);
+  }else if(document.visibilityState==='visible'){
+    if(!evtSource || evtSource.readyState===2)startLiveStream();
+    cloudPullNow(false);
+  }
+});
+window.addEventListener('focus',()=>{if(secretWord)cloudPullNow(false)});
+window.addEventListener('online',()=>{if(secretWord){if(pendingPush)cloudPushNow(false);else cloudPullNow(false);startLiveStream()}});
 
 function disconnectCloudRoom(){
   if(!confirm('Vuoi cambiare o scollegare la Parola Segreta? I dati sul dispositivo resteranno salvati.'))return;
