@@ -464,7 +464,8 @@ dialog::backdrop{background:#0009}
     <div id="syncActiveBox" style="display:none">
       <div class="mut" style="margin-bottom:4px">La tua Parola Segreta attiva (scrivila uguale sul telefonino e sugli altri PC):</div>
       <div class="code-box" id="syncCodeDisplay"></div>
-      <div class="kv" style="margin-top:8px"><span>Stato sincronizzazione</span><b class="pos" id="syncStateTxt">Attiva (100% automatica)</b></div>
+      <div class="kv" style="margin-top:8px"><span>Motore Cloud</span><b id="syncModeTxt">—</b></div>
+      <div class="kv"><span>Stato sincronizzazione</span><b class="pos" id="syncStateTxt">Attiva (100% automatica)</b></div>
       <div class="kv"><span>Ultimo aggiornamento Cloud</span><b id="syncTimeTxt">—</b></div>
       <div class="btns" style="margin-top:10px">
         <button class="sm pri" type="button" onclick="copySyncCode()">📋 Copia Parola Segreta</button>
@@ -472,6 +473,18 @@ dialog::backdrop{background:#0009}
         <button class="sm" type="button" onclick="cloudPushNow(true)">⬆️ Invia questi dati al Cloud</button>
         <button class="sm bad" type="button" onclick="disconnectCloudRoom()">Cambia / Scollega</button>
       </div>
+    </div>
+
+    <hr style="border-color:var(--line);margin:12px 0">
+    <div>
+      <label>🔥 <b>URL Database Firebase (opzionale, consigliato — MAI più scadenza 12 ore):</b>
+        <input id="fbUrlInput" placeholder="es. https://tuo-progetto-default-rtdb.europe-west1.firebasedatabase.app" style="font-size:13px">
+      </label>
+      <div class="btns">
+        <button class="sm ok" type="button" onclick="saveFirebaseUrl()">🔥 Collega Firebase Permanente</button>
+        <button class="sm" type="button" onclick="clearFirebaseUrl()">Usa server temporaneo</button>
+      </div>
+      <div class="mut" style="margin-top:6px">Incolla lo stesso URL Firebase su PC, Telefono A e Telefono B (con la stessa Parola Segreta): i dati restano salvati per sempre.</div>
     </div>
   </div>
 
@@ -517,6 +530,7 @@ dialog::backdrop{background:#0009}
 <script>
 const KEY='risparmioGuidato_v3';
 const SYNC_KEY='risparmioGuidato_secretWord';
+const FB_KEY='risparmioGuidato_firebaseUrl';
 // Bucket KV pubblico gratuito con CORS aperto anche per file:// locali
 const KV_BUCKET='RgSync98421753';
 const $=id=>document.getElementById(id);
@@ -620,11 +634,19 @@ function save(fromCloud=false){
 function change(fn){const bk=JSON.stringify(D);try{fn(D);generate();save();render();return true}catch(e){D=JSON.parse(bk);say(e.message);return false}}
 
 // ---------- SINCRONIZZAZIONE AUTOMATICA IN BACKGROUND (CON PAROLA SEGRETA) ----------
+function cleanFbUrl(u){
+  u=String(u||'').trim().replace(/\/+$/,'');
+  if(!u)return '';
+  if(!/^https?:\/\//i.test(u))u='https://'+u;
+  return u;
+}
 let secretWord=localStorage.getItem(SYNC_KEY)||'';
+let fbUrl=cleanFbUrl(localStorage.getItem(FB_KEY)||'');
 let pushTimeout=null;
 let isSyncing=false;
 let pendingPush=false;
 let evtSource=null;
+let fbPollTimer=null;
 let lastPushedTs=0;
 
 function cleanKey(w){
@@ -643,18 +665,44 @@ function openSyncPanel(){
   $('cloudCard').scrollIntoView({behavior:'smooth'});
 }
 function updateSyncPanelUI(){
+  if($('fbUrlInput'))$('fbUrlInput').value=fbUrl;
+  if($('syncModeTxt')){
+    $('syncModeTxt').innerHTML=fbUrl?'<span class="pos">🔥 Firebase Permanente (nessuna scadenza)</span>':'<span style="color:var(--warn)">⏳ Server temporaneo (scade dopo 12 ore)</span>';
+  }
   if(secretWord){
     $('syncSetupBox').style.display='none';
     $('syncActiveBox').style.display='block';
     $('syncCodeDisplay').textContent=secretWord;
-    setSyncBadge('ok','☁️ Sincronizzato');
+    setSyncBadge('ok',fbUrl?'🔥 Cloud Firebase':'☁️ Sincronizzato');
     startLiveStream();
   }else{
     $('syncSetupBox').style.display='block';
     $('syncActiveBox').style.display='none';
     setSyncBadge('warn','☁️ Attiva Cloud Automatico');
     if(evtSource){evtSource.close();evtSource=null}
+    if(fbPollTimer){clearInterval(fbPollTimer);fbPollTimer=null}
   }
+}
+async function saveFirebaseUrl(){
+  const u=cleanFbUrl($('fbUrlInput').value);
+  if(!u || !/^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)$/i.test(u)){
+    return say('Inserisci un URL Firebase valido (es. https://...-rtdb.europe-west1.firebasedatabase.app)');
+  }
+  fbUrl=u;
+  localStorage.setItem(FB_KEY,fbUrl);
+  updateSyncPanelUI();
+  if(secretWord){
+    say('🔥 Firebase collegato! Controllo subito i dati...');
+    await cloudPullNow(false);
+  }else{
+    say('🔥 Firebase salvato! Ora inserisci la tua Parola Segreta e attiva.');
+  }
+}
+function clearFirebaseUrl(){
+  fbUrl='';
+  localStorage.removeItem(FB_KEY);
+  updateSyncPanelUI();
+  say('Ripristinato server temporaneo ntfy.sh.');
 }
 function fmtClock(ts){
   if(!ts)return '—';
@@ -676,8 +724,7 @@ function topicName(word){
   return 'rg_cloud_v3_'+cleanKey(word);
 }
 
-// 1) Salva il JSON direttamente su ntfy.sh tramite semplice POST (nessun preflight CORS PUT bloccato dai browser!).
-//    Se supera 4096 byte, ntfy.sh lo trasforma automaticamente in attachment.txt con CORS *!
+// 1) Salva il JSON su Firebase Permanente (se configurato) oppure su ntfy.sh
 async function sendRemoteData(word,dataObj){
   const payloadObj={
     _rgSync:true,
@@ -685,8 +732,19 @@ async function sendRemoteData(word,dataObj){
     data:compactData(dataObj)
   };
   const payloadStr=JSON.stringify(payloadObj);
-  const url='https://ntfy.sh/'+topicName(word);
 
+  if(fbUrl){
+    const res=await fetch(`${fbUrl}/rg_sync/${cleanKey(word)}.json`,{
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body:payloadStr,
+      keepalive:payloadStr.length<60000
+    });
+    if(!res.ok)throw Error('Firebase HTTP '+res.status);
+    return;
+  }
+
+  const url='https://ntfy.sh/'+topicName(word);
   let lastErr=null;
   for(let attempt=1;attempt<=2;attempt++){
     try{
@@ -737,8 +795,18 @@ async function extractMsgData(ev){
   return null;
 }
 
-// 2) Scarica l'ultimo stato salvato da ntfy.sh
+// 2) Scarica l'ultimo stato salvato (Firebase se configurato, altrimenti ntfy.sh)
 async function fetchRemoteData(word){
+  if(fbUrl){
+    const res=await fetch(`${fbUrl}/rg_sync/${cleanKey(word)}.json`,{cache:'no-store'});
+    if(!res.ok)throw Error('Firebase HTTP '+res.status);
+    const parsed=await res.json();
+    if(!parsed || !parsed._rgSync || !parsed.data)return null;
+    const d=parsed.data;
+    d.updatedAt=+parsed.updatedAt||Date.now();
+    return d;
+  }
+
   const url='https://ntfy.sh/'+topicName(word)+'/json?poll=1&since=all';
   const res=await fetch(url,{cache:'no-store'});
   if(!res.ok)throw Error('Server Cloud HTTP '+res.status);
@@ -764,10 +832,18 @@ async function fetchRemoteData(word){
   return d;
 }
 
-// 3) Ascolto in tempo reale (Server-Sent Events): appena premi "Aggiungi" sul telefono, il PC si aggiorna in 0.5 secondi!
+// 3) Ascolto in tempo reale: Firebase polling affidabile (15s + risveglio) oppure SSE ntfy.sh
 function startLiveStream(){
   if(evtSource){evtSource.close();evtSource=null}
-  if(!secretWord||!window.EventSource)return;
+  if(fbPollTimer){clearInterval(fbPollTimer);fbPollTimer=null}
+  if(!secretWord)return;
+  if(fbUrl){
+    fbPollTimer=setInterval(()=>{
+      if(document.visibilityState==='visible' && !isSyncing)cloudPullNow(false);
+    },15000);
+    return;
+  }
+  if(!window.EventSource)return;
   try{
     evtSource=new EventSource('https://ntfy.sh/'+topicName(secretWord)+'/sse');
     evtSource.onmessage=async e=>{
