@@ -333,15 +333,19 @@ dialog::backdrop{background:#0009}
 <!-- FONDI -->
 <section id="fondi">
   <div class="card">
-    <h2>Fondi di accantonamento</h2>
-    <div class="kv"><span>Totale accantonato</span><span class="big" id="fdTot"></span></div>
-    <div class="kv"><span>Quota mensile da mettere da parte ora</span><b id="fdMonth"></b></div>
-    <div class="kv"><span>Quota mensile normale (in regola)</span><b id="fdNorm"></b></div>
-    <label style="margin-top:8px">Accantonamento automatico
-      <select id="fdAuto"><option value="1">Sì: a ogni entrata incassata versa le quote</option><option value="0">No: verso io manualmente</option></select>
+    <h2>🐷 Fondi di accantonamento</h2>
+    <div class="kv"><span>Totale già accantonato</span><span class="big pos" id="fdTot"></span></div>
+    <div class="kv"><span>Consigliato da mettere da parte questo mese</span><b id="fdMonth"></b></div>
+    <div class="kv"><span>Quota normale mensile (a regime)</span><b id="fdNorm"></b></div>
+    <label style="margin-top:8px">Modalità di gestione
+      <select id="fdAuto">
+        <option value="0">💡 Su consiglio guidato (decido io quando versare)</option>
+        <option value="1">⚡ Automatico a ogni entrata incassata</option>
+      </select>
     </label>
-    <div class="mut">Gli accantonamenti non sono spese: restano nel saldo reale, ma vengono tolti dal denaro disponibile. Per creare un fondo, attiva “Accantona” in una ricorrenza.</div>
+    <div class="mut">I fondi non sono spese: i soldi restano tuoi, ma vengono messi “da parte” per evitare stangate quando scadono bollette ogni 4–6 mesi o l’assicurazione.</div>
   </div>
+  <div class="card" id="fdAdviceBox"></div>
   <div id="fdList"></div>
 </section>
 
@@ -563,7 +567,7 @@ const PERIODS={
 const periodLabel=r=>{for(const k in PERIODS){const p=PERIODS[k];if(p.every==r.every&&p.unit==r.unit)return p.label}return 'Ogni '+r.every+' '+({days:'giorni',weeks:'settimane',months:'mesi',years:'anni'}[r.unit]||r.unit)};
 
 const DEF_CATS=['Alimentari','Casa','Bollette','Trasporti','Salute','Abbonamenti','Rate','Varie'];
-function blank(){return{expense:[],income:[],rules:[],cats:DEF_CATS.map(n=>({name:n,archived:false})),moves:[],withdrawals:[],initialFunds:[],loans:[],patrimonioV3:false,settings:{start:0,priorCash:1149,posta:8,unicredit:3,cashOnHand:1940,food:150,cushion:250,horizon:7,autoFund:true},updatedAt:0}}
+function blank(){return{expense:[],income:[],rules:[],cats:DEF_CATS.map(n=>({name:n,archived:false})),moves:[],withdrawals:[],initialFunds:[],loans:[],patrimonioV3:false,settings:{start:0,priorCash:1149,posta:8,unicredit:3,cashOnHand:1940,food:150,cushion:250,horizon:7,autoFund:false},updatedAt:0}}
 let D;
 function load(){try{D=JSON.parse(localStorage.getItem(KEY))||null}catch{D=null}
   if(!D){D=blank();try{const old=JSON.parse(localStorage.getItem('risparmioGuidato')||'null');if(old)D=normalize(old)}catch{}}
@@ -598,7 +602,7 @@ function normalize(x){const b=blank();x={...b,...x};x.settings={...b.settings,..
     x.settings.start=0;
     x.settings.cushion=250;
     if(!x.settings.food || x.settings.food===75)x.settings.food=150;
-    x.settings.autoFund=true;
+    x.settings.autoFund=false;
 
     // Entrate base da Dicembre 2026: Pensione (1.123€/mese) + Rimborso TFR (725€/mese per 12 rate: Dic 2026 – Nov 2027)
     const addM=(ym,off)=>{const[y,m]=ym.split('-').map(Number);const d=new Date(y,m-1+off,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01'};
@@ -1285,6 +1289,7 @@ function render(){catOptions();const t=today();
     <div class="btns"><button class="sm ok" onclick="fundDep('${r.id}')">Versa quota</button><button class="sm" onclick="fundWd('${r.id}')">Preleva</button><button class="sm" onclick="fundSet('${r.id}')">Correggi saldo</button><button class="sm" onclick="toggleFund('${r.id}')">${op?'Nascondi':'Movimenti'} (${mv.length})</button></div>
     ${op?'<div class="det">'+(mv.map(m=>`<div class="row"><div>${fmtD(m.date)} <span class="tag t-${m.type=='dep'?'ok':'warn'}">${m.type=='dep'?'Versamento':m.type=='use'?'Usato per pagamento':'Prelievo'}</span><div class="mut">${esc(m.note||'')}</div></div><div class="btns"><b class="${m.type=='dep'?'pos':'neg'}">${m.type=='dep'?'+':'−'}${eur(m.amount)}</b>${m.type=='use'?'':`<button class="sm bad" onclick="delMove('${m.id}')">X</button>`}</div></div>`).join('')||'<div class="mut">Nessun movimento.</div>')+'</div>':''}</div>`}).join('')||'<div class="card mut">Nessun fondo. Crea una ricorrenza con “Accantona per questa spesa: Sì”, oppure attivalo da Gestione → Ricorrenze → Modifica.</div>';
   $('fdTot').textContent=eur(fundsTotal());$('fdMonth').textContent=eur(mq);$('fdNorm').textContent=eur(nq);
+  renderFundAdvice();
 
   // Categorie
   $('catList').innerHTML=D.cats.map((c,i)=>`<div class="row"><div>${esc(c.name)} ${c.archived?'<span class="tag t-warn">Archiviata</span>':''}</div><div class="btns"><button class="sm" onclick="catRen(${i})">Rinomina</button><button class="sm" onclick="catArc(${i})">${c.archived?'Ripristina':'Archivia'}</button><button class="sm bad" onclick="catDel(${i})">X</button></div></div>`).join('');
@@ -1448,6 +1453,94 @@ function renderBudgetForecast(){
       </div>
     `;
   }).join('');
+}
+
+// ---------- CONSIGLIO GUIDATO FONDI PER PRIORITÀ E PERIODO ----------
+function fundAdviceItems(){
+  const list=D.rules.filter(r=>r.fund && r.active).map(r=>{
+    const fi=fundInfo(r);
+    const need=fi.missing>0.01 ? Math.min(fi.missing, Math.max(fi.monthQuota||0, fi.late>0.5?up2(fi.late):0, fi.normQuota||0)) : 0;
+    const isUrgent=fi.missing>0.01 && (fi.late>0.5 || (fi.nd && fi.days<=35));
+    return {r,fi,need:r2(need),isUrgent};
+  });
+  list.sort((a,b)=>{
+    if((a.need>0)!==(b.need>0))return a.need>0?-1:1;
+    if(a.isUrgent!==b.isUrgent)return a.isUrgent?-1:1;
+    if(a.r.priority!==b.r.priority)return b.r.priority-a.r.priority;
+    const da=a.fi.nd?a.fi.days:9999, db=b.fi.nd?b.fi.days:9999;
+    return da-db;
+  });
+  return list;
+}
+function renderFundAdvice(){
+  const box=$('fdAdviceBox');
+  if(!box)return;
+  const items=fundAdviceItems();
+  if(!items.length){
+    box.innerHTML='<h3>💡 Consiglio del Mese</h3><div class="mut">Non hai ancora fondi attivi. Attiva “Accantona: Sì” su una spesa periodica (es. Assicurazione, Gas, Acqua) per ricevere consigli mirati.</div>';
+    return;
+  }
+  const totNeed=r2(items.reduce((a,x)=>a+x.need,0));
+  const opCash=balance();
+  const freeMargin=r2(opCash - foodReserve() - (+D.settings.cushion||0) - fundsTotal());
+
+  let summaryTxt='';
+  if(totNeed<=0){
+    summaryTxt='<div class="pos" style="font-weight:600">✅ Tutti i tuoi fondi sono già in regola per questo mese! Non devi accantonare nulla adesso.</div>';
+  }else if(freeMargin>=totNeed){
+    summaryTxt=`<div>💡 Con la tua cassa attuale puoi mettere da parte tutti i <b>${eur(totNeed)}</b> consigliati (ti resterebbero <b>${eur(r2(freeMargin-totNeed))}</b> liberi oltre a cibo e cuscinetto).</div>`;
+  }else if(opCash>=totNeed){
+    summaryTxt=`<div style="color:var(--warn)">⚠️ Hai contanti sufficienti (${eur(opCash)}), ma dopo cibo e cuscinetto il margine libero è ${eur(Math.max(0,freeMargin))}. Ti consiglio di dare priorità ai fondi più vicini o necessari qui sotto, e completare gli altri alla prossima entrata.</div>`;
+  }else{
+    summaryTxt=`<div style="color:var(--warn)">⚠️ Cassa Spese attuale (${eur(opCash)}) bassa rispetto al totale consigliato (${eur(totNeed)}). Aspetta la prossima entrata (o un prelievo) e inizia solo dal primo fondo in lista.</div>`;
+  }
+
+  box.innerHTML=`
+    <div class="row" style="border:0;padding:0 0 6px">
+      <h3 style="margin:0">💡 Consiglio di Cosa Fare (per Priorità e Scadenza)</h3>
+      ${totNeed>0?`<button type="button" class="sm ok" onclick="applyAllFundAdvice()">Accantona tutto (${eur(totNeed)})</button>`:''}
+    </div>
+    <div class="mut" style="margin-bottom:10px;line-height:1.45">${summaryTxt}</div>
+    ${items.map(({r,fi,need,isUrgent},idx)=>{
+      const badge=need<=0?'<span class="tag t-ok">✅ A posto</span>':isUrgent?'<span class="tag t-bad">🔴 Priorità alta</span>':'<span class="tag t-warn">🟡 Questo mese</span>';
+      const prioTxt=r.priority?'Necessaria':'Facoltativa';
+      const whenTxt=fi.nd?`scade fra ${Math.max(0,fi.days)} gg`:'nessuna scadenza vicina';
+      const msg=need<=0
+        ? `Hai già accantonato ${eur(fi.bal)} su ${eur(fi.target)}.`
+        : `Consiglio <b>#${idx+1}</b>: metti da parte <b>${eur(need)}</b> (${prioTxt} · ${periodLabel(r)} · ${whenTxt}).`;
+      return `
+        <div class="row it ${need<=0?'ok':isUrgent?'bad':'warn'}">
+          <div>
+            <b>${esc(r.name)}</b> ${badge}
+            <div class="mut">${msg}</div>
+          </div>
+          <div>
+            ${need>0?`<button type="button" class="sm ok" onclick="quickFundDep('${r.id}',${need})">✅ +${eur(need)}</button>`:'<span class="mut">OK</span>'}
+          </div>
+        </div>
+      `;
+    }).join('')}
+  `;
+}
+function quickFundDep(id,amt){
+  const r=D.rules.find(x=>x.id==id);
+  if(!r)return;
+  change(d=>{
+    d.moves.push({id:uid(),ruleId:id,type:'dep',amount:r2(amt),date:today(),note:'Accantonamento consigliato'});
+  });
+  say(`✅ Messi da parte ${eur(amt)} per ${r.name}!`);
+}
+function applyAllFundAdvice(){
+  const items=fundAdviceItems().filter(x=>x.need>0);
+  if(!items.length)return say('Tutti i fondi sono già a posto!');
+  const tot=r2(items.reduce((a,x)=>a+x.need,0));
+  if(!confirm(`Vuoi accantonare ${eur(tot)} distribuiti su ${items.length} fondi come consigliato?`))return;
+  change(d=>{
+    items.forEach(({r,need})=>{
+      d.moves.push({id:uid(),ruleId:r.id,type:'dep',amount:need,date:today(),note:'Piano consigliato del mese'});
+    });
+  });
+  say(`💡 Accantonati ${eur(tot)} nei tuoi fondi!`);
 }
 
 // ---------- RIEPILOGO PATRIMONIALE, CONTANTI PRECEDENTI E PRELIEVI ----------
@@ -1661,6 +1754,94 @@ function renderLoans(){
       ${isOpen?`<div class="det">${movesHtml}</div>`:''}
     </div>`;
   }).join('');
+}
+
+// ---------- CONSIGLIO GUIDATO FONDI PER PRIORITÀ E PERIODO ----------
+function fundAdviceItems(){
+  const list=D.rules.filter(r=>r.fund && r.active).map(r=>{
+    const fi=fundInfo(r);
+    const need=fi.missing>0.01 ? Math.min(fi.missing, Math.max(fi.monthQuota||0, fi.late>0.5?up2(fi.late):0, fi.normQuota||0)) : 0;
+    const isUrgent=fi.missing>0.01 && (fi.late>0.5 || (fi.nd && fi.days<=35));
+    return {r,fi,need:r2(need),isUrgent};
+  });
+  list.sort((a,b)=>{
+    if((a.need>0)!==(b.need>0))return a.need>0?-1:1;
+    if(a.isUrgent!==b.isUrgent)return a.isUrgent?-1:1;
+    if(a.r.priority!==b.r.priority)return b.r.priority-a.r.priority;
+    const da=a.fi.nd?a.fi.days:9999, db=b.fi.nd?b.fi.days:9999;
+    return da-db;
+  });
+  return list;
+}
+function renderFundAdvice(){
+  const box=$('fdAdviceBox');
+  if(!box)return;
+  const items=fundAdviceItems();
+  if(!items.length){
+    box.innerHTML='<h3>💡 Consiglio del Mese</h3><div class="mut">Non hai ancora fondi attivi. Attiva “Accantona: Sì” su una spesa periodica (es. Assicurazione, Gas, Acqua) per ricevere consigli mirati.</div>';
+    return;
+  }
+  const totNeed=r2(items.reduce((a,x)=>a+x.need,0));
+  const opCash=balance();
+  const freeMargin=r2(opCash - foodReserve() - (+D.settings.cushion||0) - fundsTotal());
+
+  let summaryTxt='';
+  if(totNeed<=0){
+    summaryTxt='<div class="pos" style="font-weight:600">✅ Tutti i tuoi fondi sono già in regola per questo mese! Non devi accantonare nulla adesso.</div>';
+  }else if(freeMargin>=totNeed){
+    summaryTxt=`<div>💡 Con la tua cassa attuale puoi mettere da parte tutti i <b>${eur(totNeed)}</b> consigliati (ti resterebbero <b>${eur(r2(freeMargin-totNeed))}</b> liberi oltre a cibo e cuscinetto).</div>`;
+  }else if(opCash>=totNeed){
+    summaryTxt=`<div style="color:var(--warn)">⚠️ Hai contanti sufficienti (${eur(opCash)}), ma dopo cibo e cuscinetto il margine libero è ${eur(Math.max(0,freeMargin))}. Ti consiglio di dare priorità ai fondi più vicini o necessari qui sotto, e completare gli altri alla prossima entrata.</div>`;
+  }else{
+    summaryTxt=`<div style="color:var(--warn)">⚠️ Cassa Spese attuale (${eur(opCash)}) bassa rispetto al totale consigliato (${eur(totNeed)}). Aspetta la prossima entrata (o un prelievo) e inizia solo dal primo fondo in lista.</div>`;
+  }
+
+  box.innerHTML=`
+    <div class="row" style="border:0;padding:0 0 6px">
+      <h3 style="margin:0">💡 Consiglio di Cosa Fare (per Priorità e Scadenza)</h3>
+      ${totNeed>0?`<button type="button" class="sm ok" onclick="applyAllFundAdvice()">Accantona tutto (${eur(totNeed)})</button>`:''}
+    </div>
+    <div class="mut" style="margin-bottom:10px;line-height:1.45">${summaryTxt}</div>
+    ${items.map(({r,fi,need,isUrgent},idx)=>{
+      const badge=need<=0?'<span class="tag t-ok">✅ A posto</span>':isUrgent?'<span class="tag t-bad">🔴 Priorità alta</span>':'<span class="tag t-warn">🟡 Questo mese</span>';
+      const prioTxt=r.priority?'Necessaria':'Facoltativa';
+      const whenTxt=fi.nd?`scade fra ${Math.max(0,fi.days)} gg`:'nessuna scadenza vicina';
+      const msg=need<=0
+        ? `Hai già accantonato ${eur(fi.bal)} su ${eur(fi.target)}.`
+        : `Consiglio <b>#${idx+1}</b>: metti da parte <b>${eur(need)}</b> (${prioTxt} · ${periodLabel(r)} · ${whenTxt}).`;
+      return `
+        <div class="row it ${need<=0?'ok':isUrgent?'bad':'warn'}">
+          <div>
+            <b>${esc(r.name)}</b> ${badge}
+            <div class="mut">${msg}</div>
+          </div>
+          <div>
+            ${need>0?`<button type="button" class="sm ok" onclick="quickFundDep('${r.id}',${need})">✅ +${eur(need)}</button>`:'<span class="mut">OK</span>'}
+          </div>
+        </div>
+      `;
+    }).join('')}
+  `;
+}
+function quickFundDep(id,amt){
+  const r=D.rules.find(x=>x.id==id);
+  if(!r)return;
+  change(d=>{
+    d.moves.push({id:uid(),ruleId:id,type:'dep',amount:r2(amt),date:today(),note:'Accantonamento consigliato'});
+  });
+  say(`✅ Messi da parte ${eur(amt)} per ${r.name}!`);
+}
+function applyAllFundAdvice(){
+  const items=fundAdviceItems().filter(x=>x.need>0);
+  if(!items.length)return say('Tutti i fondi sono già a posto!');
+  const tot=r2(items.reduce((a,x)=>a+x.need,0));
+  if(!confirm(`Vuoi accantonare ${eur(tot)} distribuiti su ${items.length} fondi come consigliato?`))return;
+  change(d=>{
+    items.forEach(({r,need})=>{
+      d.moves.push({id:uid(),ruleId:r.id,type:'dep',amount:need,date:today(),note:'Piano consigliato del mese'});
+    });
+  });
+  say(`💡 Accantonati ${eur(tot)} nei tuoi fondi!`);
 }
 
 // ---------- STATISTICHE E GRAFICI SVG ----------
