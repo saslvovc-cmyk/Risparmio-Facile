@@ -63,6 +63,18 @@ dialog::backdrop{background:#0009}
 .leg-row:last-child{border:0}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
 .chart-svg{width:100%;height:auto;display:block;overflow:visible}
+.calc-disp{background:#0b0e14;border:1px solid var(--line);border-radius:8px;padding:12px;text-align:right;margin-bottom:10px}
+.calc-expr{font-size:13px;color:var(--mut);min-height:18px;word-break:break-all}
+.calc-val{font-size:28px;font-weight:700;margin-top:4px;word-break:break-all}
+.calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.calc-btn{padding:14px 8px;font-size:18px;font-weight:600;border-radius:8px;background:#232b3d;color:var(--txt)}
+.calc-btn.op{background:#1c3460;color:#a9c8ff}
+.calc-btn.eq{background:var(--ok);color:#0b0e14;grid-column:span 2}
+.calc-btn.clr{background:#5a1a1d;color:#ffb3b5}
+.den-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.den-row:last-child{border-bottom:0}
+.den-ctrl{display:flex;align-items:center;gap:4px}
+.den-ctrl input{width:58px;text-align:center;margin:0;padding:6px 4px;font-size:15px}
 </style>
 </head>
 <body>
@@ -108,6 +120,14 @@ dialog::backdrop{background:#0009}
     <div class="m-drop">
       <button type="button" class="m-item" data-s="budget" onclick="switchSec('budget','🔮 Stima Budget Futuro')"><span>🔮 Stima Budget Futuro (Spese Fisse)</span></button>
       <button type="button" class="m-item" data-s="stat" onclick="switchSec('stat','📊 Statistiche e Grafici')"><span>📊 Statistiche e Grafici</span></button>
+    </div>
+  </div>
+
+  <div class="m-grp">
+    <button type="button" class="m-btn" data-menu="tools">🧮 Strumenti ▾</button>
+    <div class="m-drop">
+      <button type="button" class="m-item" data-s="conta" onclick="switchSec('conta','💵 Conta Banconote & Monete')"><span>💵 Conta Banconote & Monete</span></button>
+      <button type="button" class="m-item" data-s="calc" onclick="switchSec('calc','🧮 Calcolatrice')"><span>🧮 Calcolatrice</span></button>
     </div>
   </div>
 
@@ -524,6 +544,59 @@ dialog::backdrop{background:#0009}
       <input type="file" id="imp" accept=".json,application/json" style="display:none">
       <button id="reset" class="bad">Reset totale</button>
     </div>
+  </div>
+</section>
+
+<!-- CONTA BANCONOTE & MONETE -->
+<section id="conta">
+  <div class="card" id="contaSummaryBox"></div>
+  <div class="card">
+    <div class="row" style="border:0;padding:0 0 6px">
+      <h2 style="margin:0">💶 Banconote</h2>
+      <button type="button" class="sm bad" onclick="resetCashCounter()">🗑️ Azzera tutto</button>
+    </div>
+    <div id="contaNotes"></div>
+  </div>
+  <div class="card">
+    <h2>🪙 Monete</h2>
+    <div id="contaCoins"></div>
+  </div>
+</section>
+
+<!-- CALCOLATRICE -->
+<section id="calc">
+  <div class="card">
+    <h2>🧮 Calcolatrice Rapida</h2>
+    <div class="calc-disp">
+      <div class="calc-expr" id="calcExpr"></div>
+      <div class="calc-val" id="calcVal">0</div>
+    </div>
+    <div class="calc-grid">
+      <button type="button" class="calc-btn clr" onclick="calcClear()">C</button>
+      <button type="button" class="calc-btn" onclick="calcBack()">⌫</button>
+      <button type="button" class="calc-btn op" onclick="calcOp('%')">%</button>
+      <button type="button" class="calc-btn op" onclick="calcOp('/')">÷</button>
+
+      <button type="button" class="calc-btn" onclick="calcNum('7')">7</button>
+      <button type="button" class="calc-btn" onclick="calcNum('8')">8</button>
+      <button type="button" class="calc-btn" onclick="calcNum('9')">9</button>
+      <button type="button" class="calc-btn op" onclick="calcOp('*')">×</button>
+
+      <button type="button" class="calc-btn" onclick="calcNum('4')">4</button>
+      <button type="button" class="calc-btn" onclick="calcNum('5')">5</button>
+      <button type="button" class="calc-btn" onclick="calcNum('6')">6</button>
+      <button type="button" class="calc-btn op" onclick="calcOp('-')">−</button>
+
+      <button type="button" class="calc-btn" onclick="calcNum('1')">1</button>
+      <button type="button" class="calc-btn" onclick="calcNum('2')">2</button>
+      <button type="button" class="calc-btn" onclick="calcNum('3')">3</button>
+      <button type="button" class="calc-btn op" onclick="calcOp('+')">+</button>
+
+      <button type="button" class="calc-btn" onclick="calcNum('0')">0</button>
+      <button type="button" class="calc-btn" onclick="calcDot()">,</button>
+      <button type="button" class="calc-btn eq" onclick="calcEq()">=</button>
+    </div>
+    <div id="calcHist" style="margin-top:12px"></div>
   </div>
 </section>
 </main>
@@ -1300,6 +1373,7 @@ function render(){catOptions();const t=today();
   renderLoans();
   renderStats();
   renderBudgetForecast();
+  renderCashCounter();
 }
 
 // ---------- STIMA BUDGET FUTURO & SPESE FISSE ----------
@@ -2646,6 +2720,116 @@ $('exp').onclick=exportBackupNow;
 $('impB').onclick=()=>$('imp').click();
 $('imp').onchange=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!confirm('Sostituire i dati attuali con il backup?'))return;D=normalize(x);generate();save();render();say('Backup importato e sincronizzato!')}catch{say('File di backup non valido.')}e.target.value=''};r.readAsText(file)};
 $('reset').onclick=()=>{if(confirm('Cancellare TUTTI i dati?')&&confirm('Conferma definitiva: l’operazione non è reversibile.')){D=blank();save();render();say('Dati cancellati.')}};
+
+// ---------- CONTA BANCONOTE & MONETE ----------
+const CASH_COUNT_KEY='risparmioGuidato_cashCount';
+const DENOMS_NOTES=[500,200,100,50,20,10,5];
+const DENOMS_COINS=[2,1,0.5,0.2,0.1,0.05,0.02,0.01];
+let cashCounts=(()=>{try{return JSON.parse(localStorage.getItem(CASH_COUNT_KEY)||'{}')||{}}catch{return{}}})();
+
+function saveCashCounts(){localStorage.setItem(CASH_COUNT_KEY,JSON.stringify(cashCounts))}
+function setDenomCount(val,qty){
+  const n=Math.max(0,parseInt(qty,10)||0);
+  cashCounts[String(val)]=n;
+  saveCashCounts();
+  renderCashCounter();
+}
+function stepDenom(val,delta){
+  const cur=parseInt(cashCounts[String(val)]||0,10)||0;
+  setDenomCount(val,Math.max(0,cur+delta));
+}
+function resetCashCounter(){
+  if(!confirm('Azzerare tutto il conteggio di banconote e monete?'))return;
+  cashCounts={};
+  saveCashCounts();
+  renderCashCounter();
+}
+function renderCashCounter(){
+  if(!$('contaSummaryBox'))return;
+  const sumList=list=>r2(list.reduce((a,v)=>a+v*(parseInt(cashCounts[String(v)]||0,10)||0),0));
+  const notesTot=sumList(DENOMS_NOTES);
+  const coinsTot=sumList(DENOMS_COINS);
+  const totCounted=r2(notesTot+coinsTot);
+  const opCash=balance();
+  const totAppCash=totalPhysicalCash();
+  const diffOp=r2(totCounted-opCash);
+  const diffTot=r2(totCounted-totAppCash);
+  const fmtDiff=d=>`${d>0?'+':''}${eur(d)}`;
+
+  $('contaSummaryBox').innerHTML=`
+    <h2>💵 Conta Banconote & Monete</h2>
+    <div class="kv"><span>Totale contato adesso</span><span class="big pos">${eur(totCounted)}</span></div>
+    <div class="kv mut"><span>di cui Banconote / Monete</span><span>${eur(notesTot)} + ${eur(coinsTot)}</span></div>
+    <hr style="border-color:var(--line)">
+    <div class="kv"><span>Cassa Spese nell'app</span><b>${eur(opCash)}</b></div>
+    <div class="kv"><span>Differenza vs Cassa Spese</span><b class="${Math.abs(diffOp)<0.05?'pos':diffOp>0?'pos':'neg'}">${Math.abs(diffOp)<0.05?'✅ Quadra!':fmtDiff(diffOp)}</b></div>
+    <div class="kv" style="margin-top:4px"><span>Totale Contanti in mano (Cassa + Precedenti)</span><b>${eur(totAppCash)}</b></div>
+    <div class="kv"><span>Differenza vs Totale Contanti</span><b class="${Math.abs(diffTot)<0.05?'pos':diffTot>0?'pos':'neg'}">${Math.abs(diffTot)<0.05?'✅ Quadra!':fmtDiff(diffTot)}</b></div>
+  `;
+
+  const rowHtml=v=>{
+    const q=parseInt(cashCounts[String(v)]||0,10)||0;
+    const sub=r2(v*q);
+    return `<div class="den-row">
+      <div><b>${v>=1?v+' €':eur(v)}</b> <span class="mut">→ ${eur(sub)}</span></div>
+      <div class="den-ctrl">
+        <button type="button" class="sm" onclick="stepDenom(${v},-1)">−</button>
+        <input type="number" min="0" inputmode="numeric" value="${q}" onchange="setDenomCount(${v},this.value)">
+        <button type="button" class="sm ok" onclick="stepDenom(${v},1)">+</button>
+      </div>
+    </div>`;
+  };
+  $('contaNotes').innerHTML=DENOMS_NOTES.map(rowHtml).join('');
+  $('contaCoins').innerHTML=DENOMS_COINS.map(rowHtml).join('');
+}
+
+// ---------- CALCOLATRICE RAPIDA ----------
+let calcStr='';
+let calcHistory=[];
+function updateCalcUI(resStr){
+  if($('calcExpr'))$('calcExpr').textContent=calcStr.replace(/\*/g,'×').replace(/\//g,'÷').replace(/\./g,',');
+  if($('calcVal'))$('calcVal').textContent=resStr!==undefined?resStr:(calcStr?calcStr.replace(/\*/g,'×').replace(/\//g,'÷').replace(/\./g,','):'0');
+}
+function calcNum(d){calcStr+=d;updateCalcUI()}
+function calcDot(){
+  const parts=calcStr.split(/[+\-*/%]/);
+  if(parts[parts.length-1].includes('.'))return;
+  if(!parts[parts.length-1])calcStr+='0';
+  calcStr+='.';
+  updateCalcUI();
+}
+function calcOp(op){
+  if(!calcStr && op!=='-')return;
+  if(/[+\-*/%]$/.test(calcStr))calcStr=calcStr.slice(0,-1)+op;
+  else calcStr+=op;
+  updateCalcUI();
+}
+function calcClear(){calcStr='';updateCalcUI('0')}
+function calcBack(){calcStr=calcStr.slice(0,-1);updateCalcUI()}
+function calcEq(){
+  if(!calcStr)return;
+  try{
+    let expr=calcStr.replace(/(\d+(?:\.\d+)?)%/g,'($1/100)');
+    if(!/^[0-9+\-*/(). ]+$/.test(expr))throw Error('Espressione non valida');
+    const val=Function('"use strict";return ('+expr+')')();
+    if(!isFinite(val))throw Error('Errore');
+    const rounded=Math.round(val*10000)/10000;
+    const pretty=String(rounded).replace('.',',');
+    calcHistory.unshift({e:calcStr.replace(/\*/g,'×').replace(/\//g,'÷').replace(/\./g,','),r:pretty,raw:String(rounded)});
+    calcHistory=calcHistory.slice(0,5);
+    calcStr=String(rounded);
+    updateCalcUI(pretty);
+    $('calcHist').innerHTML='<div class="mut" style="margin-bottom:4px">Ultimi calcoli (tocca per riusare):</div>'+calcHistory.map((h,i)=>`<div class="row" style="padding:4px 0;cursor:pointer" onclick="calcUseHist(${i})"><span class="mut">${esc(h.e)} =</span><b>${esc(h.r)}</b></div>`).join('');
+  }catch{
+    updateCalcUI('Errore');
+    calcStr='';
+  }
+}
+function calcUseHist(i){
+  if(!calcHistory[i])return;
+  calcStr=calcHistory[i].raw;
+  updateCalcUI(calcHistory[i].r);
+}
 
 // ---------- NAVIGAZIONE MENU STILE EXCEL ----------
 function closeAllMenus(){
