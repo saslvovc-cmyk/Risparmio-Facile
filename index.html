@@ -5,33 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Risparmio Guidato</title>
 <style>
-:root{--bg:#10131a;--card:#1a1f2b;--txt:#e8ecf2;--mut:#9aa3b2;--ok:#2fb36d;--warn:#f0a020;--bad:#e5484d;--blue:#3b82f6;--line:#2a3142}
+:root{--bg:#10131a;--card:#1a1f2b;--txt:#e8ecf2;--mut:#9aa3b2;--ok:#2fb36d;--warn:#f0a020;--bad:#e5484d;--blue:#3b82f6;--line:#2a3142;--inp:#0f131b;--hdr:#0b0e14;--barbg:#141923}
+body.light{--bg:#f1f5f9;--card:#ffffff;--txt:#0f172a;--mut:#64748b;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--blue:#2563eb;--line:#e2e8f0;--inp:#f8fafc;--hdr:#1e293b;--barbg:#ffffff}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:15px}
-header{padding:8px 12px;background:#0b0e14;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-h1{margin:0;font-size:18px;color:var(--ok);letter-spacing:.5px}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,system-ui,sans-serif;background:var(--bg);color:var(--txt);font-size:15px;padding-bottom:74px;transition:background .2s,color .2s}
+header{padding:10px 14px;background:var(--hdr);color:#fff;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{margin:0;font-size:18px;color:#4ade80;letter-spacing:.4px;display:flex;align-items:center;gap:8px}
 /* Barra menu compatta stile Excel */
-.excel-bar{display:flex;align-items:center;gap:2px;padding:4px 8px;background:#141923;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30;flex-wrap:wrap}
+.excel-bar{display:flex;align-items:center;gap:2px;padding:4px 8px;background:var(--barbg);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30;flex-wrap:wrap}
 .m-grp{position:relative}
-.m-btn{background:transparent;color:var(--txt);border:1px solid transparent;border-radius:5px;padding:6px 10px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:4px}
-.m-btn:hover,.m-grp.open .m-btn{background:#232b3d;border-color:var(--line)}
+.m-btn{background:transparent;color:var(--txt);border:1px solid transparent;border-radius:6px;padding:6px 10px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:4px}
+.m-btn:hover,.m-grp.open .m-btn{background:var(--inp);border-color:var(--line)}
 .m-btn.active-sec{background:#1d4d33;color:#8ff0b7;border-color:var(--ok)}
-.m-drop{display:none;position:absolute;top:calc(100% + 3px);left:0;min-width:225px;background:#1a1f2b;border:1px solid #384259;border-radius:8px;box-shadow:0 10px 26px #000b;padding:5px;z-index:50}
+.m-drop{display:none;position:absolute;top:calc(100% + 3px);left:0;min-width:225px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 26px #0005;padding:5px;z-index:50}
 .m-grp.open .m-drop{display:block}
-.m-item{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:transparent;color:var(--txt);border:0;border-radius:5px;padding:8px 10px;font-size:13px;cursor:pointer}
+.m-item{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:transparent;color:var(--txt);border:0;border-radius:6px;padding:8px 10px;font-size:13px;cursor:pointer}
 .m-item:hover{background:var(--blue);color:#fff}
 .m-item.on{background:#1d4d33;color:#8ff0b7;font-weight:700}
 .m-sep{height:1px;background:var(--line);margin:4px 0}
-.cur-sec-pill{margin-left:auto;font-size:12px;color:var(--mut);padding:4px 8px;background:#0f131b;border-radius:6px;border:1px solid var(--line)}
-main{padding:10px;max-width:760px;margin:auto}
+.cur-sec-pill{margin-left:auto;font-size:12px;color:var(--mut);padding:4px 8px;background:var(--inp);border-radius:6px;border:1px solid var(--line)}
+main{padding:12px 10px;max-width:780px;margin:auto}
 section{display:none}section.on{display:block}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
 h2{font-size:17px;margin:4px 0 10px}h3{font-size:15px;margin:6px 0}
-button{background:#2a3142;color:var(--txt);border:0;border-radius:8px;padding:9px 12px;font-size:14px;cursor:pointer}
-button.pri{background:var(--blue)}button.ok{background:var(--ok)}button.bad{background:var(--bad)}button.sm{padding:5px 8px;font-size:12px}
+button{background:#2a3142;color:#f1f5f9;border:0;border-radius:8px;padding:9px 12px;font-size:14px;cursor:pointer;transition:opacity .15s,transform .1s}
+button:active{transform:scale(.98)}
+button.pri{background:var(--blue);color:#fff}button.ok{background:var(--ok);color:#fff}button.bad{background:var(--bad);color:#fff}button.sm{padding:5px 9px;font-size:12px}
 nav button.on{background:var(--ok)}
 label{display:block;font-size:13px;color:var(--mut);margin-bottom:8px}
-input,select{width:100%;padding:9px;border-radius:8px;border:1px solid var(--line);background:#0f131b;color:var(--txt);font-size:15px;margin-top:3px;font-family:inherit}
+input,select{width:100%;padding:9px;border-radius:8px;border:1px solid var(--line);background:var(--inp);color:var(--txt);font-size:15px;margin-top:3px;font-family:inherit}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
@@ -75,12 +77,38 @@ dialog::backdrop{background:#0009}
 .den-row:last-child{border-bottom:0}
 .den-ctrl{display:flex;align-items:center;gap:4px}
 .den-ctrl input{width:58px;text-align:center;margin:0;padding:6px 4px;font-size:15px}
+/* Nuovi componenti grafici ispirati a Spese Facili / Pro */
+.hero-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:12px}
+.hero-card{border-radius:12px;padding:14px;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.hero-ok{background:linear-gradient(135deg,#0f766e,#16a34a)}
+.hero-blue{background:linear-gradient(135deg,#1e3a8a,#2563eb)}
+.hero-bad{background:linear-gradient(135deg,#991b1b,#dc2626)}
+.hero-slate{background:linear-gradient(135deg,#334155,#475569)}
+.hero-lbl{font-size:12px;opacity:.9;margin-bottom:4px}
+.hero-val{font-size:22px;font-weight:700;letter-spacing:.2px}
+.hero-sub{font-size:11px;opacity:.85;margin-top:4px}
+.alert-banner{background:linear-gradient(135deg,#b45309,#d97706);color:#fff;border-radius:12px;padding:11px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+.alert-banner.bad{background:linear-gradient(135deg,#991b1b,#dc2626)}
+.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.quick-btn{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.quick-btn span{font-size:19px}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:5px 2px;z-index:40;box-shadow:0 -2px 10px rgba(0,0,0,.14)}
+.bn-btn{background:transparent;color:var(--mut);border:0;border-radius:8px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600}
+.bn-btn span{font-size:18px;line-height:1}
+.bn-btn.on{color:var(--ok)}
+.kpi{background:var(--inp);border:1px solid var(--line);border-radius:8px;padding:10px}
+.bar{height:9px;background:var(--inp);border-radius:6px;overflow:hidden;margin:6px 0}
+.code-box{font-family:monospace;font-size:17px;font-weight:700;letter-spacing:1px;text-align:center;background:var(--inp);border:1px dashed var(--ok);padding:10px;border-radius:8px;color:var(--ok);user-select:all}
+@media(max-width:520px){.quick-grid{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
 <header>
-  <h1>RISPARMIO GUIDATO</h1>
-  <span id="syncBadge" class="tag t-warn" onclick="openSyncPanel()">☁️ Attiva Cloud Automatico</span>
+  <h1>💰 RISPARMIO GUIDATO</h1>
+  <div style="display:flex;align-items:center;gap:6px">
+    <button type="button" class="sm" id="themeBtn" onclick="toggleTheme()" title="Cambia tema chiaro/scuro">☀️</button>
+    <span id="syncBadge" class="tag t-warn" onclick="openSyncPanel()">☁️ Attiva Cloud Automatico</span>
+  </div>
 </header>
 <!-- BARRA MENU COMPATTA STILE EXCEL -->
 <div class="excel-bar" id="excelBar">
@@ -137,6 +165,15 @@ dialog::backdrop{background:#0009}
 
 <!-- SITUAZIONE -->
 <section id="sit" class="on">
+  <div id="sitAlertBox"></div>
+  <div id="sitHeroBox" class="hero-grid"></div>
+  <div class="quick-grid">
+    <button type="button" class="quick-btn" onclick="quickGo('fatte','💸 Spese fatte','spForm')"><span>➕</span>Nuova Spesa</button>
+    <button type="button" class="quick-btn" onclick="quickGo('entrate','💰 Entrate','inForm')"><span>💰</span>Nuova Entrata</button>
+    <button type="button" class="quick-btn" onclick="switchSec('conta','💵 Conta Banconote & Monete')"><span>💵</span>Conta Soldi</button>
+    <button type="button" class="quick-btn" onclick="switchSec('calc','🧮 Calcolatrice')"><span>🧮</span>Calcolatrice</button>
+  </div>
+  <div class="card" id="sitMonthCtrl"></div>
   <div class="card" id="sitBox"></div>
   <div class="card" id="sitBudgetBox"></div>
   <div class="card" id="sitPatBox"></div>
@@ -272,6 +309,7 @@ dialog::backdrop{background:#0009}
       <label>Mese<input type="month" id="fMonth"></label>
       <label>Categoria<select id="fCat"></select></label>
     </div>
+    <label>🔍 Cerca spesa per nome o categoria<input id="fSearch" placeholder="es. supermercato, energia, benzina..." oninput="render()"></label>
     <div class="kv"><span>Totale periodo</span><b id="fTot"></b></div>
     <div id="days"></div>
   </div>
@@ -600,6 +638,14 @@ dialog::backdrop{background:#0009}
   </div>
 </section>
 </main>
+
+<nav class="bottom-nav" id="bottomNav">
+  <button type="button" class="bn-btn on" data-s="sit" onclick="switchSec('sit','🏠 Situazione')"><span>🏠</span>Home</button>
+  <button type="button" class="bn-btn" data-s="fatte" onclick="switchSec('fatte','💸 Spese fatte')"><span>💸</span>Spese</button>
+  <button type="button" class="bn-btn" data-s="dapagare" onclick="switchSec('dapagare','📅 Da pagare')"><span>📅</span>Scadenze</button>
+  <button type="button" class="bn-btn" data-s="fondi" onclick="switchSec('fondi','🐷 Fondi di Accantonamento')"><span>🐷</span>Fondi</button>
+  <button type="button" class="bn-btn" data-s="budget" onclick="switchSec('budget','🔮 Stima Budget Futuro')"><span>🔮</span>Budget</button>
+</nav>
 
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 <div id="toast"></div>
@@ -1301,6 +1347,64 @@ function render(){catOptions();const t=today();
   const m=t.slice(0,7);const spentMonth=D.expense.filter(e=>e.done&&(e.paidDate||'').startsWith(m)).reduce((a,e)=>a+(e.paidAmount??e.amount),0);
   const funds=fundsTotal();const covered=r2(due.reduce((a,e)=>a+fundCover(e),0));
   const margin=bal-food-cush-(funds-covered)-dueTot;
+
+  // Banner avviso scadenze imminenti (scadute o entro 3 giorni)
+  if($('sitAlertBox')){
+    const soonLim=addDays(t,3);
+    const urgentDue=D.expense.filter(e=>!e.done && e.date<=soonLim);
+    if(urgentDue.length){
+      const hasOver=urgentDue.some(e=>e.date<t);
+      const uTot=r2(urgentDue.reduce((a,e)=>a+e.amount,0));
+      $('sitAlertBox').innerHTML=`<div class="alert-banner ${hasOver?'bad':''}">
+        <div><b>${hasOver?'🔴 Scadenze arretrate!':'⚠️ Scadenze entro 3 giorni'}</b><div style="font-size:12px;opacity:.92">${urgentDue.length} pagament${urgentDue.length==1?'o':'i'} per ${eur(uTot)}</div></div>
+        <button type="button" class="sm" style="background:#fff;color:#0f172a;font-weight:700" onclick="switchSec('dapagare','📅 Da pagare')">Vedi subito</button>
+      </div>`;
+    }else{
+      $('sitAlertBox').innerHTML='';
+    }
+  }
+
+  // Hero Cards colorate in Home
+  if($('sitHeroBox')){
+    $('sitHeroBox').innerHTML=`
+      <div class="hero-card ${bal<0?'hero-bad':'hero-ok'}">
+        <div class="hero-lbl">💵 Cassa Spese (Contanti)</div>
+        <div class="hero-val">${eur(bal)}</div>
+        <div class="hero-sub">Totale contanti in mano: ${eur(totalPhysicalCash())}</div>
+      </div>
+      <div class="hero-card ${margin<0?'hero-bad':'hero-blue'}">
+        <div class="hero-lbl">🎯 Margine Libero</div>
+        <div class="hero-val">${eur(margin)}</div>
+        <div class="hero-sub">Dopo cibo, cuscinetto e scadenze</div>
+      </div>
+      <div class="hero-card hero-slate">
+        <div class="hero-lbl">💸 Speso nel Mese</div>
+        <div class="hero-val">${eur(spentMonth)}</div>
+        <div class="hero-sub">Oggi: ${eur(spentToday)}</div>
+      </div>
+    `;
+  }
+
+  // Controllo Budget del Mese (Alimentari + Spese Fisse del mese)
+  if($('sitMonthCtrl')){
+    const foodMonthBudget=monthFoodBudget(m);
+    const foodSpentMonth=r2(D.expense.filter(e=>e.done&&(e.paidDate||'').startsWith(m)&&(e.category||'').toLowerCase()==='alimentari').reduce((a,e)=>a+(e.paidAmount??e.amount),0));
+    const foodPct=foodMonthBudget>0?Math.min(100,Math.round(foodSpentMonth/foodMonthBudget*100)):0;
+    const foodCol=foodPct>100?'var(--bad)':foodPct>80?'var(--warn)':'var(--ok)';
+
+    const fixedPaidMonth=r2(D.expense.filter(e=>e.done&&e.ruleId&&(e.date||'').startsWith(m)).reduce((a,e)=>a+(e.paidAmount??e.amount),0));
+    const fixedDueMonth=r2(D.expense.filter(e=>!e.done&&e.ruleId&&(e.date||'').startsWith(m)).reduce((a,e)=>a+e.amount,0));
+    const fixedTotMonth=r2(fixedPaidMonth+fixedDueMonth);
+    const fixedPct=fixedTotMonth>0?Math.min(100,Math.round(fixedPaidMonth/fixedTotMonth*100)):100;
+
+    $('sitMonthCtrl').innerHTML=`
+      <h3 style="margin-top:0">📊 Controllo Budget del Mese</h3>
+      <div class="kv"><span>🛒 Alimentari questo mese</span><b>${eur(foodSpentMonth)} / ${eur(foodMonthBudget)}</b></div>
+      <div class="bar"><i style="width:${foodPct}%;background:${foodCol}"></i></div>
+      <div class="kv" style="margin-top:8px"><span>📌 Spese Fisse pagate nel mese</span><b>${eur(fixedPaidMonth)} / ${eur(fixedTotMonth)}</b></div>
+      <div class="bar"><i style="width:${fixedPct}%;background:var(--blue)"></i></div>
+    `;
+  }
   $('sitBox').innerHTML=`<div class="kv"><span>💵 Saldo Contanti da Prelievi (per Spese)</span><span class="big ${bal<0?'neg':'pos'}">${eur(bal)}</span></div>
   <div class="kv"><span class="mut">↳ Prelievi in contanti (${eur(wTot)}) − Spese fatte (${eur(totOut)})</span><span class="mut"><b>${eur(bal)}</b></span></div>
   <div class="kv"><span>Speso oggi</span><b>${eur(spentToday)}</b></div>
@@ -1318,8 +1422,8 @@ function render(){catOptions();const t=today();
     return`<div class="row it ${cls}"><div><b>${esc(e.name)}</b> <span class="tag t-${ok?'ok':'bad'}">${ok?(fc>=e.amount?'Coperta dal fondo':'Coperta'):'Non coperta'}</span><div class="mut">${fmtD(e.date)} · ${e.priority?'Necessaria':'Facoltativa'} · progressivo ${eur(prog)}${fc?' · dal fondo '+eur(fc)+(need>0?' · dal saldo '+eur(need):''):''}</div></div><b>${eur(e.amount)}</b></div>`}).join(''):'<div class="mut">Nessun pagamento in programma.</div>';
 
   // Spese fatte raggruppate per giorno
-  const fm=$('fMonth').value||m,fc=$('fCat').value;
-  const paid=D.expense.filter(e=>e.done&&(e.paidDate||'').startsWith(fm)&&(!fc||e.category==fc));
+  const fm=$('fMonth').value||m,fc=$('fCat').value,fq=($('fSearch')?.value||'').trim().toLowerCase();
+  const paid=D.expense.filter(e=>e.done&&(e.paidDate||'').startsWith(fm)&&(!fc||e.category==fc)&&(!fq||(e.name||'').toLowerCase().includes(fq)||(e.category||'').toLowerCase().includes(fq)));
   const g={};paid.forEach(e=>(g[e.paidDate]=g[e.paidDate]||[]).push(e));
   $('fTot').textContent=eur(paid.reduce((a,e)=>a+(e.paidAmount??e.amount),0));
   $('days').innerHTML=Object.keys(g).sort().reverse().map(d=>{const L=g[d],tot=L.reduce((a,e)=>a+(e.paidAmount??e.amount),0),open=openDays.has(d);
@@ -2839,6 +2943,7 @@ function switchSec(secId,labelTxt){
   closeAllMenus();
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===secId));
   document.querySelectorAll('#excelBar .m-item[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===secId));
+  document.querySelectorAll('#bottomNav .bn-btn[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===secId));
   document.querySelectorAll('#excelBar .m-grp').forEach(g=>{
     const hasActive=!!g.querySelector(`.m-item[data-s="${secId}"]`) || (secId==='gest' && g.querySelector('[data-menu="file"]'));
     const btn=g.querySelector('.m-btn');
@@ -2847,6 +2952,25 @@ function switchSec(secId,labelTxt){
   if(labelTxt && $('curSecLbl'))$('curSecLbl').textContent=labelTxt;
   window.scrollTo(0,0);
 }
+function quickGo(secId,labelTxt,formId){
+  switchSec(secId,labelTxt);
+  const f=$(formId);
+  if(f){
+    const inp=f.querySelector('input[name="amount"],input');
+    if(inp)setTimeout(()=>inp.focus(),80);
+  }
+}
+const THEME_KEY='risparmioGuidato_theme';
+function applyTheme(t){
+  document.body.classList.toggle('light',t==='light');
+  if($('themeBtn'))$('themeBtn').textContent=t==='light'?'🌙':'☀️';
+}
+function toggleTheme(){
+  const next=document.body.classList.contains('light')?'dark':'light';
+  localStorage.setItem(THEME_KEY,next);
+  applyTheme(next);
+}
+applyTheme(localStorage.getItem(THEME_KEY)||'dark');
 
 $('excelBar').addEventListener('click',e=>{
   const mb=e.target.closest('.m-btn');
