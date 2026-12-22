@@ -123,11 +123,9 @@ dialog::backdrop{background:#0009}
 <section id="sit" class="on">
   <div id="sitAlertBox"></div>
   <div id="sitHeroBox" class="hero-grid"></div>
-  <div class="quick-grid">
+  <div class="quick-grid" style="grid-template-columns:1fr 1fr">
     <button type="button" class="quick-btn" onclick="quickGo('fatte','💸 Spese fatte','spForm')"><span>➕</span>Nuova Spesa</button>
     <button type="button" class="quick-btn" onclick="quickGo('entrate','💰 Entrate','inForm')"><span>💰</span>Nuova Entrata</button>
-    <button type="button" class="quick-btn" onclick="switchSec('conta','💵 Conta Banconote & Monete')"><span>💵</span>Conta Soldi</button>
-    <button type="button" class="quick-btn" onclick="switchSec('calc','🧮 Calcolatrice')"><span>🧮</span>Calcolatrice</button>
   </div>
   <div class="card" id="sitMonthCtrl"></div>
   <div class="card" id="sitBox"></div>
@@ -148,7 +146,7 @@ dialog::backdrop{background:#0009}
     </div>
     <div id="accountsBox" style="margin-bottom:14px"></div>
 
-    <h3>Registra un nuovo Prelievo in Contanti (per la Cassa Spese)</h3>
+    <h3>Registra un nuovo Prelievo in Contanti</h3>
     <form id="wdForm">
       <div class="grid">
         <label>Da dove prelevi i contanti?
@@ -158,13 +156,19 @@ dialog::backdrop{background:#0009}
             <option value="entrate">💰 Da Entrate effettive (Pensione / TFR / Altro)</option>
           </select>
         </label>
-        <label>Importo prelevato €<input name="amount" inputmode="decimal" required placeholder="es. 100,00"></label>
+        <label>Dove metti questi contanti?
+          <select name="target">
+            <option value="main">🟢 Contante Principale (per le spese)</option>
+            <option value="riserva">🟡 Riserva separata (vincite, da mettere da parte)</option>
+          </select>
+        </label>
       </div>
       <div class="grid">
+        <label>Importo prelevato €<input name="amount" inputmode="decimal" required placeholder="es. 100,00"></label>
         <label>Data prelievo<input name="date" type="date" required></label>
-        <label>Descrizione / Nota<input name="name" placeholder="es. Prelievo Postamat"></label>
       </div>
-      <button class="ok" type="submit">🏧 Aggiungi Prelievo alla Cassa Spese</button>
+      <label>Descrizione / Nota<input name="name" placeholder="es. Prelievo Postamat o Vincita"></label>
+      <button class="ok" type="submit">🏧 Registra Prelievo</button>
     </form>
 
     <hr style="border-color:var(--line);margin:14px 0">
@@ -384,7 +388,8 @@ dialog::backdrop{background:#0009}
         <label>Destinazione (quando incassata)
           <select name="dest">
             <option value="history">📊 Solo storico Entrate (prelievo registrato a parte)</option>
-            <option value="cash">💵 Prelevata tutta in Contanti (entra in Cassa Spese)</option>
+            <option value="cash">🟢 Contante Principale (entra nei soldi da spendere)</option>
+            <option value="riserva">🟡 Riserva separata (vincita / da tenere da parte)</option>
             <option value="posta">🏤 Accredita su Posta (+ saldo Posta)</option>
             <option value="unicredit">🏦 Accredita su UniCredit (+ saldo UniCredit)</option>
           </select>
@@ -1397,18 +1402,15 @@ function render(){catOptions();const t=today();
       <div class="bar"><i style="width:${fixedPct}%;background:var(--blue)"></i></div>
     `;
   }
-  $('sitBox').innerHTML=`<div class="kv"><span>💵 Saldo Contanti da Prelievi (per Spese)</span><span class="big ${bal<0?'neg':'pos'}">${eur(bal)}</span></div>
-  <div class="kv"><span class="mut">↳ Prelievi in contanti (${eur(wTot)}) − Spese fatte (${eur(totOut)})</span><span class="mut"><b>${eur(bal)}</b></span></div>
-  <div class="kv"><span>Speso oggi</span><b>${eur(spentToday)}</b></div>
-  <div class="kv"><span>Speso nel mese</span><b>${eur(spentMonth)}</b></div><hr style="border-color:var(--line)">
+  $('sitBox').innerHTML=`
   <div class="kv"><span>Prossima entrata</span><b>${n?esc(n.name)+' · '+fmtD(n.date)+' · '+eur(n.amount):'nessuna'}</b></div>
   <div class="kv"><span>Da pagare prima della prossima entrata</span><b>${eur(dueTot)}</b></div>
-  <div class="kv"><span>di cui già scaduto</span><b class="${overdue?'neg':''}">${eur(overdue)}</b></div>
-  <div class="kv"><span>Riserva alimentare (Sett. ${fi.weekNum}: ${fi.rangeLbl} · spesi ${eur(fi.weekSpent)} su ${eur(fi.budgetTot)})</span><b>${eur(food)}</b></div>
+  ${overdue?`<div class="kv"><span>di cui già scaduto</span><b class="neg">${eur(overdue)}</b></div>`:''}
+  <div class="kv"><span>Riserva alimentare (Sett. ${fi.weekNum}: ${fi.rangeLbl})</span><b>${eur(food)}</b></div>
   <div class="kv"><span>Cuscinetto</span><b>${eur(cush)}</b></div>
   <div class="kv"><span>Fondi accantonati</span><b>${eur(funds)}</b></div>
   ${covered?`<div class="kv"><span>di cui usati per i pagamenti qui sotto</span><b class="pos">${eur(covered)}</b></div>`:''}
-  <div class="kv"><span>Margine dopo riserve e pagamenti</span><span class="big ${margin<0?'neg':'pos'}">${eur(margin)}</span></div>`;
+  <div class="kv mut" style="border-top:1px dashed var(--line);margin-top:4px;padding-top:6px"><span>Contante Principale = Prelievi (${eur(wTot)}) − Spese (${eur(totOut)})</span><b>${eur(bal)}</b></div>`;
   let avail=bal-food-cush-funds,prog=0;
   $('sitNext').innerHTML=due.length?due.map(e=>{prog+=e.amount;const fc=fundCover(e),need=r2(e.amount-fc);avail+=fc;const ok=avail>=e.amount-1e-9;if(ok)avail-=e.amount;const cls=e.date<t?'bad':'warn';
     return`<div class="row it ${cls}"><div><b>${esc(e.name)}</b> <span class="tag t-${ok?'ok':'bad'}">${ok?(fc>=e.amount?'Coperta dal fondo':'Coperta'):'Non coperta'}</span><div class="mut">${fmtD(e.date)} · ${e.priority?'Necessaria':'Facoltativa'} · progressivo ${eur(prog)}${fc?' · dal fondo '+eur(fc)+(need>0?' · dal saldo '+eur(need):''):''}</div></div><b>${eur(e.amount)}</b></div>`}).join(''):'<div class="mut">Nessun pagamento in programma.</div>';
@@ -1437,7 +1439,7 @@ function render(){catOptions();const t=today();
   $('totAll').textContent=eur(sum(bad)+sum(warn)+sum(blue));
 
   // Entrate
-  const destLabel=d=>({cash:'💵 In Cassa Spese',posta:'🏤 Su Posta',unicredit:'🏦 Su UniCredit',history:'📊 Storico Entrate (prelievo separato)'}[d||'history']||'📊 Storico');
+  const destLabel=d=>({cash:'🟢 In Contante Principale',riserva:'🟡 In Riserva separata',posta:'🏤 Su Posta',unicredit:'🏦 Su UniCredit',history:'📊 Storico Entrate (prelievo separato)'}[d||'history']||'📊 Storico');
   $('inList').innerHTML=[...D.income].sort((a,b)=>b.date.localeCompare(a.date)).map(i=>`<div class="row it ${i.done?'ok':'blue'}"><div><b>${esc(i.name)}</b> <span class="tag t-${i.done?'ok':'blue'}">${i.done?'Incassata':'Prevista'}</span> <span class="tag t-blue">${destLabel(i.dest)}</span><div class="mut">${fmtD(i.date)}</div></div><div class="btns"><b>${eur(i.amount)}</b>${i.done?'':`<button class="sm ok" onclick="incDone('${i.id}')">Incassa</button>`}<button class="sm" onclick="editInc('${i.id}')">Modifica</button><button class="sm bad" onclick="delInc('${i.id}')">X</button></div></div>`).join('')||'<div class="mut">Nessuna entrata.</div>';
 
   // Ricorrenze
@@ -2490,21 +2492,24 @@ $('inForm').onsubmit=e=>{e.preventDefault();const f=e.target.elements;
     if(isDone){
       if(dest==='posta')d.settings.posta=r2((+d.settings.posta||0)+amt);
       else if(dest==='unicredit')d.settings.unicredit=r2((+d.settings.unicredit||0)+amt);
+      else if(dest==='riserva')d.initialFunds.push({id:'inc_'+inc.id,name:inc.name,amount:amt,date:inc.date,channel:'cash',note:'Da entrata in Riserva'});
     }
     generate();lastAuto=autoFund(inc)})){e.target.reset();f.date.value=today();say(lastAuto?'Entrata aggiunta. Messi nei fondi: '+eur(lastAuto)+'.':'Entrata aggiunta.')}};
 let lastAuto=0;
 function incDone(id){if(change(d=>{const i=d.income.find(i=>i.id==id);i.done=true;
   if(i.dest==='posta')d.settings.posta=r2((+d.settings.posta||0)+i.amount);
   else if(i.dest==='unicredit')d.settings.unicredit=r2((+d.settings.unicredit||0)+i.amount);
+  else if(i.dest==='riserva' && !d.initialFunds.some(f=>f.id==='inc_'+i.id))d.initialFunds.push({id:'inc_'+i.id,name:i.name,amount:i.amount,date:i.date,channel:'cash',note:'Da entrata in Riserva'});
   lastAuto=autoFund(i)}))say(lastAuto?'Incassata. Messi nei fondi: '+eur(lastAuto)+'.':'Entrata incassata.')}
 function delInc(id){if(confirm('Eliminare questa entrata? Anche i versamenti automatici ai fondi collegati verranno annullati.'))change(d=>{
   const i=d.income.find(x=>x.id==id);
   if(i&&i.done){
     if(i.dest==='posta')d.settings.posta=Math.max(0,r2((+d.settings.posta||0)-i.amount));
     else if(i.dest==='unicredit')d.settings.unicredit=Math.max(0,r2((+d.settings.unicredit||0)-i.amount));
+    else if(i.dest==='riserva')d.initialFunds=(d.initialFunds||[]).filter(f=>f.id!=='inc_'+i.id);
   }
   d.moves=d.moves.filter(m=>m.incomeId!=id);d.income=d.income.filter(i=>i.id!=id)})}
-function editInc(id){const i=D.income.find(x=>x.id==id);ask('Modifica entrata',[{label:'Nome',name:'n',value:i.name},{label:'Importo €',name:'a',value:String(i.amount).replace('.',',')},{label:'Data',name:'d',type:'date',value:i.date},{label:'Stato',name:'s',type:'select',options:[['0','Prevista'],['1','Incassata']],value:i.done?'1':'0'},{label:'Destinazione',name:'dest',type:'select',options:[['history','📊 Solo storico Entrate (prelievo registrato a parte)'],['cash','💵 Prelevata tutta in Contanti (entra in Cassa Spese)'],['posta','🏤 Accredita su Posta'],['unicredit','🏦 Accredita su UniCredit']],value:i.dest||'history'}],v=>
+function editInc(id){const i=D.income.find(x=>x.id==id);ask('Modifica entrata',[{label:'Nome',name:'n',value:i.name},{label:'Importo €',name:'a',value:String(i.amount).replace('.',',')},{label:'Data',name:'d',type:'date',value:i.date},{label:'Stato',name:'s',type:'select',options:[['0','Prevista'],['1','Incassata']],value:i.done?'1':'0'},{label:'Destinazione',name:'dest',type:'select',options:[['history','📊 Solo storico Entrate (prelievo registrato a parte)'],['cash','🟢 Contante Principale (entra nei soldi da spendere)'],['riserva','🟡 Riserva separata (vincita / da tenere da parte)'],['posta','🏤 Accredita su Posta'],['unicredit','🏦 Accredita su UniCredit']],value:i.dest||'history'}],v=>
   change(d=>{if(!dateOK(v.d))throw Error('Data non valida.');const x=d.income.find(x=>x.id==id);Object.assign(x,{name:v.n.trim(),amount:cash(v.a),date:v.d,done:v.s=='1',dest:v.dest});if(!x.done){d.moves=d.moves.filter(m=>m.incomeId!=id);x.funded=false}else autoFund(x)}))}
 
 // Azioni fondi
@@ -2584,6 +2589,7 @@ function editPriorCash(){
 $('wdForm').onsubmit=e=>{
   e.preventDefault();
   const f=e.target.elements;
+  const tgt=f.target?f.target.value:'main';
   if(change(d=>{
     if(!dateOK(f.date.value))throw Error('Data non valida.');
     const amt=cash(f.amount.value);
@@ -2593,11 +2599,15 @@ $('wdForm').onsubmit=e=>{
     const nm=f.name.value.trim()||defName;
     if(fr==='posta')d.settings.posta=Math.max(0,r2((+d.settings.posta||0)-amt));
     else if(fr==='unicredit')d.settings.unicredit=Math.max(0,r2((+d.settings.unicredit||0)-amt));
-    d.withdrawals.push({id:uid(),name:nm,amount:amt,date:f.date.value,from:fr});
+    if(tgt==='riserva'){
+      d.initialFunds.push({id:uid(),name:nm,amount:amt,date:f.date.value,channel:'cash',note:'Prelievo messo in Riserva'});
+    }else{
+      d.withdrawals.push({id:uid(),name:nm,amount:amt,date:f.date.value,from:fr});
+    }
   })){
     e.target.reset();
     f.date.value=today();
-    say('🏧 Prelievo aggiunto alla Cassa Spese!');
+    say(tgt==='riserva'?'🟡 Prelievo messo nella Riserva separata!':'🟢 Prelievo aggiunto al Contante Principale!');
   }
 };
 
