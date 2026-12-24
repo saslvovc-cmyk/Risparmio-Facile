@@ -3015,32 +3015,34 @@ function openToolsFab(){
   else switchSec('calc','🧮 Calcolatrice');
 }
 function moveExtraCashToMain(){
+  const cashExtras=(D.initialFunds||[]).filter(f=>f.channel==='cash' && f.amount>0);
+  const base=r2(+D.settings.priorCash||0);
   const totExtra=priorCashTotal();
   if(totExtra<=0)return say('Il Contante Extra / Riserva è a zero.');
-  ask('Sposta da Riserva a Contante Principale<div class="mut">Disponibile nella Riserva: '+eur(totExtra)+'</div>',[
+
+  const opts=[];
+  cashExtras.forEach(f=>opts.push(['fund:'+f.id,`🟡 ${f.name} (${eur(f.amount)})`]));
+  if(base>0)opts.push(['prior',`🔒 Contanti Precedenti (${eur(base)})`]);
+
+  ask('Sposta da Riserva a Contante Principale<div class="mut">Totale disponibile nella Riserva: '+eur(totExtra)+'</div>',[
+    {label:'Da quale voce vuoi prendere i soldi?',name:'src',type:'select',options:opts,value:opts[0][0]},
     {label:'Importo da spostare €',name:'a',value:''},
     {label:'Motivo (es. spesa extra, integrazione)',name:'n',value:'Spostamento da Riserva'}
   ],v=>{
     change(d=>{
       const amt=cash(v.a);
       if(!amt)throw Error('Inserisci un importo valido.');
-      if(amt>totExtra+1e-9)throw Error('Importo superiore alla Riserva disponibile ('+eur(totExtra)+').');
-      // Scala prima da priorCash base, poi eventualmente da initialFunds(cash)
-      let rem=amt;
-      const base=r2(+d.settings.priorCash||0);
-      if(base>=rem){
-        d.settings.priorCash=r2(base-rem);
-        rem=0;
-      }else{
-        d.settings.priorCash=0;
-        rem=r2(rem-base);
-        for(const f of (d.initialFunds||[])){
-          if(f.channel==='cash' && rem>0){
-            if(f.amount>=rem){f.amount=r2(f.amount-rem);rem=0}
-            else{rem=r2(rem-f.amount);f.amount=0}
-          }
-        }
-        d.initialFunds=(d.initialFunds||[]).filter(f=>f.channel!=='cash'||f.amount>0);
+      if(v.src==='prior'){
+        const b=r2(+d.settings.priorCash||0);
+        if(amt>b+1e-9)throw Error('Importo superiore ai Contanti Precedenti ('+eur(b)+').');
+        d.settings.priorCash=r2(b-amt);
+      }else if(v.src.startsWith('fund:')){
+        const fid=v.src.slice(5);
+        const f=(d.initialFunds||[]).find(x=>x.id===fid);
+        if(!f)throw Error('Voce non trovata.');
+        if(amt>f.amount+1e-9)throw Error('Importo superiore a '+f.name+' ('+eur(f.amount)+').');
+        f.amount=r2(f.amount-amt);
+        d.initialFunds=d.initialFunds.filter(x=>x.channel!=='cash'||x.amount>0);
       }
       d.withdrawals.push({id:uid(),name:(v.n.trim()||'Spostamento da Riserva'),amount:amt,date:today(),from:'riserva'});
       say('✅ Spostati '+eur(amt)+' nel Contante Principale!');
