@@ -1476,7 +1476,8 @@ function render(){catOptions();const t=today();
 
 // ---------- STIMA BUDGET FUTURO & SPESE FISSE ----------
 function renderBudgetForecast(){
-  const activeRules=D.rules.filter(r=>r.active);
+  const t=today();
+  const activeRules=D.rules.filter(r=>r.active && (!r.end || r.end>=t));
   let monthlyDirect=0, monthlyAccrual=0, yearlyTot=0;
   const rows=activeRules.map(r=>{
     const pm=Math.max(periodMonths(r),1/30.44);
