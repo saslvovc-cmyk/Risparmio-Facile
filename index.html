@@ -1630,11 +1630,23 @@ function renderBudgetForecast(){
 
 // ---------- CONSIGLIO GUIDATO FONDI PER PRIORITÀ E PERIODO ----------
 function fundAdviceItems(){
+  const curM=today().slice(0,7);
   const list=D.rules.filter(r=>r.fund && r.active).map(r=>{
     const fi=fundInfo(r);
-    const need=fi.missing>0.01 ? Math.min(fi.missing, Math.max(fi.monthQuota||0, fi.late>0.5?up2(fi.late):0, fi.normQuota||0)) : 0;
-    const isUrgent=fi.missing>0.01 && (fi.late>0.5 || (fi.nd && fi.days<=35));
-    return {r,fi,need:r2(need),isUrgent};
+    const depThisMonth=r2(D.moves.filter(m=>m.ruleId==r.id && m.type==='dep' && (m.date||'').startsWith(curM)).reduce((a,m)=>a+m.amount,0));
+    let need=0;
+    if(fi.missing>0.01){
+      const dueThisMonth=Math.min(fi.missing, Math.max(fi.monthQuota||0, fi.normQuota||0));
+      if(depThisMonth>=dueThisMonth-0.01 && fi.late<=0.5){
+        need=0; // Già versata la quota di questo mese e in regola!
+      }else if(depThisMonth>0){
+        need=Math.min(fi.missing, Math.max(0, r2(dueThisMonth-depThisMonth)));
+      }else{
+        need=Math.min(fi.missing, Math.max(dueThisMonth, fi.late>0.5?up2(fi.late):0));
+      }
+    }
+    const isUrgent=need>0.01 && (fi.late>0.5 || (fi.nd && fi.days<=35));
+    return {r,fi,need:r2(need),depThisMonth,isUrgent};
   });
   list.sort((a,b)=>{
     if((a.need>0)!==(b.need>0))return a.need>0?-1:1;
@@ -1674,12 +1686,12 @@ function renderFundAdvice(){
       ${totNeed>0?`<button type="button" class="sm ok" onclick="applyAllFundAdvice()">Accantona tutto (${eur(totNeed)})</button>`:''}
     </div>
     <div class="mut" style="margin-bottom:10px;line-height:1.45">${summaryTxt}</div>
-    ${items.map(({r,fi,need,isUrgent},idx)=>{
-      const badge=need<=0?'<span class="tag t-ok">✅ A posto</span>':isUrgent?'<span class="tag t-bad">🔴 Priorità alta</span>':'<span class="tag t-warn">🟡 Questo mese</span>';
+    ${items.map(({r,fi,need,depThisMonth,isUrgent},idx)=>{
+      const badge=need<=0?(fi.missing>0.01?'<span class="tag t-ok">✅ OK questo mese</span>':'<span class="tag t-ok">✅ Completo</span>'):isUrgent?'<span class="tag t-bad">🔴 Priorità alta</span>':'<span class="tag t-warn">🟡 Questo mese</span>';
       const prioTxt=r.priority?'Necessaria':'Facoltativa';
       const whenTxt=fi.nd?`scade fra ${Math.max(0,fi.days)} gg`:'nessuna scadenza vicina';
       const msg=need<=0
-        ? `Hai già accantonato ${eur(fi.bal)} su ${eur(fi.target)}.`
+        ? (fi.missing>0.01 ? `Versati ${eur(depThisMonth)} questo mese · nel fondo ${eur(fi.bal)} su ${eur(fi.target)} (il resto nei prossimi mesi).` : `Hai già accantonato ${eur(fi.bal)} su ${eur(fi.target)}.`)
         : `Consiglio <b>#${idx+1}</b>: metti da parte <b>${eur(need)}</b> (${prioTxt} · ${periodLabel(r)} · ${whenTxt}).`;
       return `
         <div class="row it ${need<=0?'ok':isUrgent?'bad':'warn'}">
@@ -1931,11 +1943,23 @@ function renderLoans(){
 
 // ---------- CONSIGLIO GUIDATO FONDI PER PRIORITÀ E PERIODO ----------
 function fundAdviceItems(){
+  const curM=today().slice(0,7);
   const list=D.rules.filter(r=>r.fund && r.active).map(r=>{
     const fi=fundInfo(r);
-    const need=fi.missing>0.01 ? Math.min(fi.missing, Math.max(fi.monthQuota||0, fi.late>0.5?up2(fi.late):0, fi.normQuota||0)) : 0;
-    const isUrgent=fi.missing>0.01 && (fi.late>0.5 || (fi.nd && fi.days<=35));
-    return {r,fi,need:r2(need),isUrgent};
+    const depThisMonth=r2(D.moves.filter(m=>m.ruleId==r.id && m.type==='dep' && (m.date||'').startsWith(curM)).reduce((a,m)=>a+m.amount,0));
+    let need=0;
+    if(fi.missing>0.01){
+      const dueThisMonth=Math.min(fi.missing, Math.max(fi.monthQuota||0, fi.normQuota||0));
+      if(depThisMonth>=dueThisMonth-0.01 && fi.late<=0.5){
+        need=0; // Già versata la quota di questo mese e in regola!
+      }else if(depThisMonth>0){
+        need=Math.min(fi.missing, Math.max(0, r2(dueThisMonth-depThisMonth)));
+      }else{
+        need=Math.min(fi.missing, Math.max(dueThisMonth, fi.late>0.5?up2(fi.late):0));
+      }
+    }
+    const isUrgent=need>0.01 && (fi.late>0.5 || (fi.nd && fi.days<=35));
+    return {r,fi,need:r2(need),depThisMonth,isUrgent};
   });
   list.sort((a,b)=>{
     if((a.need>0)!==(b.need>0))return a.need>0?-1:1;
@@ -1975,12 +1999,12 @@ function renderFundAdvice(){
       ${totNeed>0?`<button type="button" class="sm ok" onclick="applyAllFundAdvice()">Accantona tutto (${eur(totNeed)})</button>`:''}
     </div>
     <div class="mut" style="margin-bottom:10px;line-height:1.45">${summaryTxt}</div>
-    ${items.map(({r,fi,need,isUrgent},idx)=>{
-      const badge=need<=0?'<span class="tag t-ok">✅ A posto</span>':isUrgent?'<span class="tag t-bad">🔴 Priorità alta</span>':'<span class="tag t-warn">🟡 Questo mese</span>';
+    ${items.map(({r,fi,need,depThisMonth,isUrgent},idx)=>{
+      const badge=need<=0?(fi.missing>0.01?'<span class="tag t-ok">✅ OK questo mese</span>':'<span class="tag t-ok">✅ Completo</span>'):isUrgent?'<span class="tag t-bad">🔴 Priorità alta</span>':'<span class="tag t-warn">🟡 Questo mese</span>';
       const prioTxt=r.priority?'Necessaria':'Facoltativa';
       const whenTxt=fi.nd?`scade fra ${Math.max(0,fi.days)} gg`:'nessuna scadenza vicina';
       const msg=need<=0
-        ? `Hai già accantonato ${eur(fi.bal)} su ${eur(fi.target)}.`
+        ? (fi.missing>0.01 ? `Versati ${eur(depThisMonth)} questo mese · nel fondo ${eur(fi.bal)} su ${eur(fi.target)} (il resto nei prossimi mesi).` : `Hai già accantonato ${eur(fi.bal)} su ${eur(fi.target)}.`)
         : `Consiglio <b>#${idx+1}</b>: metti da parte <b>${eur(need)}</b> (${prioTxt} · ${periodLabel(r)} · ${whenTxt}).`;
       return `
         <div class="row it ${need<=0?'ok':isUrgent?'bad':'warn'}">
