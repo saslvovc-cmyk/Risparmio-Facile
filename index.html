@@ -700,46 +700,59 @@ function normalize(x){const b=blank();x={...b,...x};x.settings={...b.settings,..
   x.cats=(x.cats||[]).map(c=>typeof c=='string'?{name:c,archived:false}:c);
   const used=new Set([...x.expense,...x.rules].map(e=>e.category));used.forEach(n=>{if(n&&!x.cats.some(c=>c.name==n))x.cats.push({name:n,archived:true})});
 
-  // Ripartenza pulita da Dicembre 2026: elimina tutta la gestione di novembre e imposta entrate base (Pensione 1.123€ + 12 rate TFR 725€) e spese fisse
-  if(!x.ripartenzaDic2026_v1){
+  // Ripartenza pulita dal 26 Dicembre 2026: tutto nel Contante Effettivo (2.002,60 €), crediti Alzarinda 1.000€ + Piero 150€, entrate da Gennaio 2027 in contanti
+  if(!x.ripartenza26Dic2026_v1){
     x.patrimonioV3=true;
     x.foodSplitV4=true;
     x.ripartenza21Nov=true;
     x.ripartenza21Nov_b=true;
     x.ripartenzaDic2026_v1=true;
+    x.ripartenza26Dic2026_v1=true;
 
-    // Elimina tutta la gestione di novembre 2026 (spese, entrate, prelievi, movimenti fondi e vecchie ricorrenze)
-    x.expense=(x.expense||[]).filter(e=>(e.paidDate||e.date)>='2026-12-01' && !String(e.id||'').startsWith('exp_init_'));
-    x.income=(x.income||[]).filter(i=>i.date>='2026-12-01' && i.id!=='inc_pensione_1123' && i.id!=='inc_tfr_725');
-    x.withdrawals=(x.withdrawals||[]).filter(w=>w.date>='2026-12-01' && w.id!=='w_init_1600' && w.id!=='w_init_117');
-    x.moves=(x.moves||[]).filter(m=>m.date>='2026-12-01');
-    x.rules=[];
+    x.expense=[];
+    x.income=[];
+    x.withdrawals=[];
+    x.initialFunds=[];
+    x.moves=[];
 
-    x.settings.start=0;
-    x.settings.cushion=250;
-    if(!x.settings.food || x.settings.food===75)x.settings.food=150;
+    x.settings.start=2002.60;
+    x.settings.priorCash=0;
+    x.settings.posta=0;
+    x.settings.unicredit=0;
+    x.settings.food=200;
+    x.settings.cushion=0;
+    x.settings.horizon=7;
     x.settings.autoFund=false;
 
-    // Entrate base da Dicembre 2026: Pensione (1.123€/mese) + Rimborso TFR (725€/mese per 12 rate: Dic 2026 – Nov 2027)
+    // Crediti personali da ricevere (quando rientrano si possono accreditare nel Contante Effettivo)
+    x.loans=[
+      {id:'loan_alzarinda_1000',person:'Alzarinda',type:'loan',amount:1000,date:'2026-12-01',affectCash:false,note:'Credito pregresso fuori cassa'},
+      {id:'loan_piero_150',person:'Piero',type:'loan',amount:150,date:'2026-12-05',affectCash:false,note:'Prestito contanti'}
+    ];
+
+    // Entrate future da Gennaio 2027 (dest: 'cash' così incassandole entrano subito nel Contante Effettivo)
     const addM=(ym,off)=>{const[y,m]=ym.split('-').map(Number);const d=new Date(y,m-1+off,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01'};
-    for(let k=0;k<13;k++){
-      const dt=addM('2026-12',k);
-      x.income.push({id:'inc_pens_'+dt.slice(0,7),name:'Pensione',amount:1123,date:dt,done:false,dest:'history',funded:false});
-      if(k<12){
-        x.income.push({id:'inc_tfr_'+(k+1),name:`Rimborso TFR (Rata ${k+1}/12)`,amount:725,date:dt,done:false,dest:'history',funded:false});
+    for(let k=0;k<12;k++){
+      const dt=addM('2027-01',k);
+      x.income.push({id:'inc_pens_'+dt.slice(0,7),name:'Pensione',amount:1123,date:dt,done:false,dest:'cash',funded:false});
+      if(k<11){
+        x.income.push({id:'inc_tfr_'+(k+2),name:`Rimborso TFR (Rata ${k+2}/12)`,amount:725,date:dt,done:false,dest:'cash',funded:false});
       }
     }
 
-    // Spese fisse dal 1° Dicembre 2026
+    // Spese fisse attive dal 26 Dicembre 2026 in poi
     x.rules=[
-      {id:'rule_verymobile',name:'Very Mobile',amount:20,every:1,unit:'months',start:'2026-12-01',end:'',category:'Abbonamenti',priority:1,active:true,skip:[],fund:false,margin:0},
-      {id:'rule_1mobile',name:'1Mobile',amount:20,every:1,unit:'months',start:'2026-12-01',end:'',category:'Abbonamenti',priority:1,active:true,skip:[],fund:false,margin:0},
-      {id:'rule_netflix',name:'Netflix',amount:13.99,every:1,unit:'months',start:'2026-12-01',end:'',category:'Abbonamenti',priority:1,active:true,skip:[],fund:false,margin:0},
-      {id:'rule_energia',name:'Energia',amount:56,every:1,unit:'months',start:'2026-12-01',end:'',category:'Bollette',priority:1,active:true,skip:[],fund:false,margin:0},
-      {id:'rule_google',name:'Google',amount:21.99,every:1,unit:'months',start:'2026-12-01',end:'',category:'Abbonamenti',priority:1,active:true,skip:[],fund:false,margin:0},
-      {id:'rule_assicurazione',name:'Assicurazione Auto',amount:350,every:6,unit:'months',start:'2026-12-01',end:'',category:'Trasporti',priority:1,active:true,skip:[],fund:true,margin:0},
-      {id:'rule_gas',name:'Gas',amount:50,every:4,unit:'months',start:'2026-12-01',end:'',category:'Bollette',priority:1,active:true,skip:[],fund:true,margin:0},
-      {id:'rule_acqua',name:'Acqua',amount:50,every:4,unit:'months',start:'2026-12-01',end:'',category:'Bollette',priority:1,active:true,skip:[],fund:true,margin:0}
+      {id:'rule_energia',name:'Energia',amount:46.9,every:1,unit:'months',start:'2026-12-30',end:'',category:'Bollette',priority:1,active:true,skip:[],fund:true,margin:0},
+      {id:'rule_verymobile',name:'Very Mobile',amount:20,every:1,unit:'months',start:'2027-01-01',end:'',category:'Abbonamenti',priority:1,active:true,skip:[],fund:true,margin:0},
+      {id:'rule_google',name:'Google',amount:21.99,every:1,unit:'months',start:'2027-01-01',end:'',category:'Abbonamenti',priority:1,active:true,skip:[],fund:true,margin:0},
+      {id:'mx6drbmbjndep',name:'Rata temu',amount:17.7,every:1,unit:'months',start:'2027-01-02',end:'2027-02-02',category:'Abbonamenti',priority:1,active:true,skip:[],fund:false,margin:0},
+      {id:'mxdmkzs9x2xyj',name:'Timvision',amount:14,every:1,unit:'months',start:'2027-01-07',end:'',category:'Abbonamenti',priority:1,active:true,skip:[],fund:true,margin:0},
+      {id:'mxwqkgqz8x1iv',name:'Cabiale',amount:100,every:1,unit:'months',start:'2027-01-07',end:'',category:'Banca',priority:1,active:true,skip:[],fund:true,margin:0},
+      {id:'rule_gas',name:'Gas',amount:50,every:4,unit:'months',start:'2027-01-30',end:'',category:'Bollette',priority:1,active:true,skip:[],fund:true,margin:0},
+      {id:'rule_1mobile',name:'1Mobile',amount:20,every:1,unit:'months',start:'2027-02-01',end:'',category:'Abbonamenti',priority:1,active:true,skip:[],fund:true,margin:0},
+      {id:'rule_acqua',name:'Acqua',amount:50,every:4,unit:'months',start:'2027-02-01',end:'',category:'Bollette',priority:1,active:true,skip:[],fund:true,margin:0},
+      {id:'rule_assicurazione',name:'Assicurazione Auto',amount:350,every:6,unit:'months',start:'2027-03-05',end:'',category:'Trasporti',priority:1,active:true,skip:[],fund:true,margin:0},
+      {id:'mx4th66mipodp',name:'Prime Video',amount:49.9,every:1,unit:'years',start:'2027-12-01',end:'',category:'Abbonamenti',priority:1,active:true,skip:[],fund:true,margin:0}
     ];
   }
   x.settings.priorCash=+x.settings.priorCash||0;
@@ -1291,10 +1304,19 @@ function foodInfo(){
   else if(day<=28){weekNum=4;rangeLbl='22–28'}
   else{weekNum=5;rangeLbl=lastDay>29?('29–'+lastDay):'29'}
 
+  // Finestra di ripartenza 26 dic – 5 gen: 200 € spendibili per Alimentari fino al 5 gennaio, poi conto normale da gennaio
+  if(D.ripartenza26Dic2026_v1 && t<='2027-01-05'){
+    const spentBridge=r2(D.expense.filter(e=>e.done && (e.category||'').toLowerCase()==='alimentari' && (e.paidDate||e.date)>='2026-12-26' && (e.paidDate||e.date)<='2027-01-05').reduce((a,e)=>a+(e.paidAmount??e.amount),0));
+    const remBridge=Math.max(0,r2(200-spentBridge));
+    return {reserve:remBridge,budgetTot:200,weekSpent:spentBridge,weekNum:1,rangeLbl:'26 dic – 5 gen',days:day};
+  }
+
   // Mese di partenza: primo mese in cui risultano spese alimentari (o mese corrente)
-  const foodExps=D.expense.filter(e=>e.done && (e.category||'').toLowerCase()==='alimentari');
+  const minFoodDate=D.ripartenza26Dic2026_v1?'2027-01-06':'0000-01-01';
+  const foodExps=D.expense.filter(e=>e.done && (e.category||'').toLowerCase()==='alimentari' && (e.paidDate||e.date)>=minFoodDate);
   const firstDate=foodExps.map(e=>e.paidDate||e.date).filter(Boolean).sort()[0];
   let startYM=firstDate?firstDate.slice(0,7):ym;
+  if(D.ripartenza26Dic2026_v1 && startYM<'2027-01')startYM='2027-01';
   if(startYM>ym)startYM=ym;
 
   // Somma il budget di tutti i mesi da startYM fino al mese corrente (incluso, fino alla settimana attuale)
@@ -1384,8 +1406,9 @@ function render(){catOptions();const t=today();
 
   // Controllo Budget del Mese (Alimentari + Spese Fisse del mese)
   if($('sitMonthCtrl')){
-    const foodMonthBudget=monthFoodBudget(m);
-    const foodSpentMonth=r2(D.expense.filter(e=>e.done&&(e.paidDate||'').startsWith(m)&&(e.category||'').toLowerCase()==='alimentari').reduce((a,e)=>a+(e.paidAmount??e.amount),0));
+    const isBridge=D.ripartenza26Dic2026_v1 && t<='2027-01-05';
+    const foodMonthBudget=isBridge?200:monthFoodBudget(m);
+    const foodSpentMonth=isBridge?fi.weekSpent:r2(D.expense.filter(e=>e.done&&(e.paidDate||'').startsWith(m)&&(e.category||'').toLowerCase()==='alimentari').reduce((a,e)=>a+(e.paidAmount??e.amount),0));
     const foodPct=foodMonthBudget>0?Math.min(100,Math.round(foodSpentMonth/foodMonthBudget*100)):0;
     const foodCol=foodPct>100?'var(--bad)':foodPct>80?'var(--warn)':'var(--ok)';
 
