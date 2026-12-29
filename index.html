@@ -782,13 +782,13 @@ function normalize(x){const b=blank();x={...b,...x};x.settings={...b.settings,..
       {id:'loan_piero_150',person:'Piero',type:'loan',amount:150,date:'2026-12-05',affectCash:false,note:'Prestito contanti'}
     ];
 
-    // Entrate future da Gennaio 2027 (dest: 'cash' così incassandole entrano subito nel Contante Effettivo)
+    // Entrate future da Gennaio 2027 (dest: 'unicredit' perché Pensione e TFR arrivano su UniCredit)
     const addM=(ym,off)=>{const[y,m]=ym.split('-').map(Number);const d=new Date(y,m-1+off,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01'};
     for(let k=0;k<12;k++){
       const dt=addM('2027-01',k);
-      x.income.push({id:'inc_pens_'+dt.slice(0,7),name:'Pensione',amount:1123,date:dt,done:false,dest:'cash',funded:false});
+      x.income.push({id:'inc_pens_'+dt.slice(0,7),name:'Pensione',amount:1123,date:dt,done:false,dest:'unicredit',funded:false});
       if(k<11){
-        x.income.push({id:'inc_tfr_'+(k+2),name:`Rimborso TFR (Rata ${k+2}/12)`,amount:725,date:dt,done:false,dest:'cash',funded:false});
+        x.income.push({id:'inc_tfr_'+(k+2),name:`Rimborso TFR (Rata ${k+2}/12)`,amount:725,date:dt,done:false,dest:'unicredit',funded:false});
       }
     }
 
@@ -806,6 +806,14 @@ function normalize(x){const b=blank();x={...b,...x};x.settings={...b.settings,..
       {id:'rule_assicurazione',name:'Assicurazione Auto',amount:350,every:6,unit:'months',start:'2027-03-05',end:'',category:'Trasporti',priority:1,active:true,skip:[],fund:true,margin:0},
       {id:'mx4th66mipodp',name:'Prime Video',amount:49.9,every:1,unit:'years',start:'2027-12-01',end:'',category:'Abbonamenti',priority:1,active:true,skip:[],fund:true,margin:0}
     ];
+  }
+  if(!x.entrateUnicredit_v1){
+    x.entrateUnicredit_v1=true;
+    (x.income||[]).forEach(i=>{
+      if(!i.done && (i.name.toLowerCase().includes('pensione') || i.name.toLowerCase().includes('tfr'))){
+        i.dest='unicredit';
+      }
+    });
   }
   x.settings.priorCash=+x.settings.priorCash||0;
   x.settings.posta=+x.settings.posta||0;
@@ -1424,7 +1432,9 @@ function render(){catOptions();const t=today();
   const spentToday=D.expense.filter(e=>e.done&&e.paidDate==t).reduce((a,e)=>a+(e.paidAmount??e.amount),0);
   const m=t.slice(0,7);const spentMonth=D.expense.filter(e=>e.done&&(e.paidDate||'').startsWith(m)).reduce((a,e)=>a+(e.paidAmount??e.amount),0);
   const funds=fundsTotal();const covered=r2(due.reduce((a,e)=>a+fundCover(e),0));
-  const margin=bal-food-cush-(funds-covered)-dueTot;
+  const postaBal=r2(+D.settings.posta||0), uniBal=r2(+D.settings.unicredit||0);
+  const all3Total=r2(bal+postaBal+uniBal);
+  const margin=all3Total-food-cush-(funds-covered)-dueTot;
 
   // Banner avviso scadenze imminenti (scadute o entro 3 giorni)
   if($('sitAlertBox')){
@@ -1445,8 +1455,6 @@ function render(){catOptions();const t=today();
   // Hero Cards colorate: i 3 Conti (Contanti, Poste, UniCredit) + Totale 3 Conti + Margine + Fondi + Entrate/Uscite
   if($('sitHeroBox')){
     const incMonth=r2(D.income.filter(i=>i.done && (i.date||'').startsWith(m)).reduce((a,i)=>a+i.amount,0));
-    const postaBal=r2(+D.settings.posta||0), uniBal=r2(+D.settings.unicredit||0);
-    const all3Total=r2(bal+postaBal+uniBal);
     $('sitHeroBox').innerHTML=`
       <div class="hero-card ${bal<0?'hero-bad':'hero-ok'} clickable" onclick="switchSec('patrimonio','🏛️ Conti & Trasferimenti')">
         <div class="hero-lbl">💵 Contanti (Principale)</div>
