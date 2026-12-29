@@ -2,29 +2,17 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Risparmio Guidato</title>
 <style>
-:root{--bg:#10131a;--card:#1a1f2b;--txt:#e8ecf2;--mut:#9aa3b2;--ok:#2fb36d;--warn:#f0a020;--bad:#e5484d;--blue:#3b82f6;--line:#2a3142;--inp:#0f131b;--hdr:#0b0e14;--barbg:#141923}
-body.light{--bg:#f1f5f9;--card:#ffffff;--txt:#0f172a;--mut:#64748b;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--blue:#2563eb;--line:#e2e8f0;--inp:#f8fafc;--hdr:#1e293b;--barbg:#ffffff}
+:root{--bg:#0f172a;--card:#1e293b;--txt:#f1f5f9;--mut:#94a3b8;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--blue:#3b82f6;--line:#334155;--inp:#0f172a;--hdr:linear-gradient(135deg,#0f172a,#1e3a8a);--barbg:#1e293b}
+body.light{--bg:#f1f5f9;--card:#ffffff;--txt:#0f172a;--mut:#64748b;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--blue:#2563eb;--line:#e2e8f0;--inp:#f8fafc;--hdr:linear-gradient(135deg,#1e3a8a,#2563eb);--barbg:#ffffff}
 *{box-sizing:border-box}
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,system-ui,sans-serif;background:var(--bg);color:var(--txt);font-size:15px;padding-bottom:74px;transition:background .2s,color .2s}
-header{padding:10px 14px;background:var(--hdr);color:#fff;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-h1{margin:0;font-size:18px;color:#4ade80;letter-spacing:.4px;display:flex;align-items:center;gap:8px}
-/* Barra menu compatta stile Excel */
-.excel-bar{display:flex;align-items:center;gap:2px;padding:4px 8px;background:var(--barbg);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30;flex-wrap:wrap}
-.m-grp{position:relative}
-.m-btn{background:transparent;color:var(--txt);border:1px solid transparent;border-radius:6px;padding:6px 10px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:4px}
-.m-btn:hover,.m-grp.open .m-btn{background:var(--inp);border-color:var(--line)}
-.m-btn.active-sec{background:#1d4d33;color:#8ff0b7;border-color:var(--ok)}
-.m-drop{display:none;position:absolute;top:calc(100% + 3px);left:0;min-width:225px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 26px #0005;padding:5px;z-index:50}
-.m-grp.open .m-drop{display:block}
-.m-item{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:transparent;color:var(--txt);border:0;border-radius:6px;padding:8px 10px;font-size:13px;cursor:pointer}
-.m-item:hover{background:var(--blue);color:#fff}
-.m-item.on{background:#1d4d33;color:#8ff0b7;font-weight:700}
-.m-sep{height:1px;background:var(--line);margin:4px 0}
-.cur-sec-pill{margin-left:auto;font-size:12px;color:var(--mut);padding:4px 8px;background:var(--inp);border-radius:6px;border:1px solid var(--line)}
-main{padding:12px 10px;max-width:780px;margin:auto}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,system-ui,sans-serif;background:var(--bg);color:var(--txt);font-size:15px;padding-bottom:calc(80px + env(safe-area-inset-bottom));transition:background .2s,color .2s}
+header{padding:12px 16px;background:var(--hdr);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;top:0;z-index:35}
+h1{margin:0;font-size:18px;color:#fff;letter-spacing:.4px;display:flex;align-items:center;gap:8px}
+.logo-ico{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.15);display:inline-flex;align-items:center;justify-content:center;font-size:17px}
+main{padding:14px 12px;max-width:960px;margin:auto}
 section{display:none}section.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
 h2{font-size:17px;margin:4px 0 10px}h3{font-size:15px;margin:6px 0}
@@ -78,15 +66,24 @@ dialog::backdrop{background:#0009}
 .den-ctrl{display:flex;align-items:center;gap:4px}
 .den-ctrl input{width:58px;text-align:center;margin:0;padding:6px 4px;font-size:15px}
 /* Nuovi componenti grafici ispirati a Spese Facili / Pro */
-.hero-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:12px}
-.hero-card{border-radius:12px;padding:14px;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.18)}
-.hero-ok{background:linear-gradient(135deg,#0f766e,#16a34a)}
-.hero-blue{background:linear-gradient(135deg,#1e3a8a,#2563eb)}
-.hero-bad{background:linear-gradient(135deg,#991b1b,#dc2626)}
+.hero-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.hero-card{border-radius:12px;padding:13px 12px;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.16);transition:transform .12s}
+.hero-card.clickable{cursor:pointer}
+.hero-card.clickable:active{transform:scale(.98)}
+.hero-ok{background:linear-gradient(135deg,#059669,#16a34a)}
+.hero-blue{background:linear-gradient(135deg,#1e40af,#2563eb)}
+.hero-bad{background:linear-gradient(135deg,#b91c1c,#ef4444)}
+.hero-purp{background:linear-gradient(135deg,#6d28d9,#8b5cf6)}
+.hero-warn{background:linear-gradient(135deg,#b45309,#f59e0b)}
 .hero-slate{background:linear-gradient(135deg,#334155,#475569)}
-.hero-lbl{font-size:12px;opacity:.9;margin-bottom:4px}
-.hero-val{font-size:22px;font-weight:700;letter-spacing:.2px}
-.hero-sub{font-size:11px;opacity:.85;margin-top:4px}
+.hero-lbl{font-size:12px;opacity:.92;margin-bottom:4px;font-weight:500}
+.hero-val{font-size:21px;font-weight:700;letter-spacing:.2px}
+.hero-sub{font-size:11px;opacity:.86;margin-top:4px}
+.fab-popup{position:fixed;right:14px;bottom:132px;width:min(340px,calc(100vw - 28px));max-height:74vh;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.45);z-index:55;display:none;flex-direction:column;overflow:hidden}
+.fab-popup.open{display:flex}
+.fab-head{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--hdr);color:#fff}
+.fab-body{overflow-y:auto;padding:10px}
+@media(max-width:640px){.hero-grid{grid-template-columns:1fr 1fr;gap:8px}.hero-val{font-size:18px}.grid{grid-template-columns:1fr}}
 .alert-banner{background:linear-gradient(135deg,#b45309,#d97706);color:#fff;border-radius:12px;padding:11px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
 .alert-banner.bad{background:linear-gradient(135deg,#991b1b,#dc2626)}
 .quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
@@ -111,7 +108,7 @@ dialog::backdrop{background:#0009}
 </head>
 <body>
 <header>
-  <h1>💰 RISPARMIO GUIDATO</h1>
+  <h1><span class="logo-ico">💰</span>RISPARMIO GUIDATO</h1>
   <div style="display:flex;align-items:center;gap:6px">
     <button type="button" class="sm" id="themeBtn" onclick="toggleTheme()" title="Cambia tema chiaro/scuro">☀️</button>
     <span id="syncBadge" class="tag t-warn" onclick="openSyncPanel()">☁️ Attiva Cloud Automatico</span>
@@ -124,8 +121,8 @@ dialog::backdrop{background:#0009}
   <div id="sitAlertBox"></div>
   <div id="sitHeroBox" class="hero-grid"></div>
   <div class="quick-grid" style="grid-template-columns:1fr 1fr">
-    <button type="button" class="quick-btn" onclick="quickGo('fatte','💸 Spese fatte','spForm')"><span>➕</span>Nuova Spesa</button>
-    <button type="button" class="quick-btn" onclick="quickGo('entrate','💰 Entrate','inForm')"><span>💰</span>Nuova Entrata</button>
+    <button type="button" class="btn ok" style="padding:12px;font-weight:700;border-radius:10px" onclick="quickGo('entrate','💰 Entrate','inForm')">💰 Nuova Entrata</button>
+    <button type="button" class="btn bad" style="padding:12px;font-weight:700;border-radius:10px" onclick="quickGo('fatte','💸 Spese fatte','spForm')">➖ Nuova Spesa</button>
   </div>
   <div class="card" id="sitMonthCtrl"></div>
   <div class="card" id="sitBox"></div>
@@ -634,6 +631,16 @@ dialog::backdrop{background:#0009}
 </section>
 </main>
 
+<div id="fabPopup" class="fab-popup">
+  <div class="fab-head">
+    <div style="display:flex;gap:8px">
+      <button type="button" class="sm ok" id="fpTabCalc" onclick="fabTab('calc')">🧮 Calcolatrice</button>
+      <button type="button" class="sm" id="fpTabConta" onclick="fabTab('conta')">💵 Conta Soldi</button>
+    </div>
+    <button type="button" class="sm" onclick="toggleFabPopup(false)">✕</button>
+  </div>
+  <div class="fab-body" id="fabBody"></div>
+</div>
 <button type="button" class="fab-tools" onclick="openToolsFab()" title="Calcolatrice e Conta Soldi">🧮</button>
 
 <nav class="bottom-nav" id="bottomNav">
@@ -1383,21 +1390,37 @@ function render(){catOptions();const t=today();
     }
   }
 
-  // Hero Cards colorate in Home
+  // Hero Cards colorate (6 card responsive: 2 colonne su telefono, 3 su PC)
   if($('sitHeroBox')){
+    const incMonth=r2(D.income.filter(i=>i.done && (i.date||'').startsWith(m)).reduce((a,i)=>a+i.amount,0));
     $('sitHeroBox').innerHTML=`
-      <div class="hero-card ${bal<0?'hero-bad':'hero-ok'}">
-        <div class="hero-lbl">💵 Cassa Spese (Contanti)</div>
+      <div class="hero-card ${bal<0?'hero-bad':'hero-ok'} clickable" onclick="switchSec('patrimonio','🏛️ Contanti & Patrimonio')">
+        <div class="hero-lbl">💵 Contante Effettivo</div>
         <div class="hero-val">${eur(bal)}</div>
-        <div class="hero-sub">Totale contanti in mano: ${eur(totalPhysicalCash())}</div>
+        <div class="hero-sub">Totale contanti: ${eur(totalPhysicalCash())}</div>
       </div>
       <div class="hero-card ${margin<0?'hero-bad':'hero-blue'}">
         <div class="hero-lbl">🎯 Margine Libero</div>
         <div class="hero-val">${eur(margin)}</div>
-        <div class="hero-sub">Dopo cibo, cuscinetto e scadenze</div>
+        <div class="hero-sub">Dopo cibo, fondi e scadenze</div>
       </div>
-      <div class="hero-card hero-slate">
-        <div class="hero-lbl">💸 Speso nel Mese</div>
+      <div class="hero-card hero-purp clickable" onclick="switchSec('fondi','🐷 Fondi di Accantonamento')">
+        <div class="hero-lbl">🐷 Fondi Accantonati</div>
+        <div class="hero-val">${eur(funds)}</div>
+        <div class="hero-sub">Tocca per gestire / consigli</div>
+      </div>
+      <div class="hero-card ${overdue>0?'hero-warn':'hero-slate'} clickable" onclick="switchSec('dapagare','📅 Da pagare')">
+        <div class="hero-lbl">📅 Prossime Scadenze</div>
+        <div class="hero-val">${eur(dueTot)}</div>
+        <div class="hero-sub">${overdue>0?'Scadute: '+eur(overdue):'Prima della prossima entrata'}</div>
+      </div>
+      <div class="hero-card hero-ok clickable" onclick="switchSec('entrate','💰 Entrate')">
+        <div class="hero-lbl">⬇️ Entrate del Mese</div>
+        <div class="hero-val">${eur(incMonth)}</div>
+        <div class="hero-sub">${n?'Prossima: '+eur(n.amount):'Nessuna prevista'}</div>
+      </div>
+      <div class="hero-card hero-bad clickable" onclick="switchSec('fatte','💸 Spese fatte')">
+        <div class="hero-lbl">⬆️ Uscite del Mese</div>
         <div class="hero-val">${eur(spentMonth)}</div>
         <div class="hero-sub">Oggi: ${eur(spentToday)}</div>
       </div>
@@ -3057,10 +3080,70 @@ function toggleTheme(){
 }
 applyTheme(localStorage.getItem(THEME_KEY)||'dark');
 
+function toggleFabPopup(force){
+  const p=$('fabPopup');
+  if(!p)return;
+  const open=force!==undefined?force:!p.classList.contains('open');
+  p.classList.toggle('open',open);
+  if(open)fabTab(fabActiveTab||'calc');
+}
+let fabActiveTab='calc';
+function fabTab(tab){
+  fabActiveTab=tab;
+  if($('fpTabCalc'))$('fpTabCalc').className='sm '+(tab==='calc'?'ok':'');
+  if($('fpTabConta'))$('fpTabConta').className='sm '+(tab==='conta'?'ok':'');
+  const body=$('fabBody');
+  if(!body)return;
+  if(tab==='calc'){
+    body.innerHTML=`
+      <div class="calc-disp">
+        <div class="calc-expr" id="fCalcExpr">${esc(calcStr.replace(/\*/g,'×').replace(/\//g,'÷').replace(/\./g,','))}</div>
+        <div class="calc-val" id="fCalcVal">${esc($('calcVal')?$('calcVal').textContent:'0')}</div>
+      </div>
+      <div class="calc-grid">
+        <button type="button" class="calc-btn clr" onclick="calcClear();fabSyncCalc()">C</button>
+        <button type="button" class="calc-btn" onclick="calcBack();fabSyncCalc()">⌫</button>
+        <button type="button" class="calc-btn op" onclick="calcOp('%');fabSyncCalc()">%</button>
+        <button type="button" class="calc-btn op" onclick="calcOp('/');fabSyncCalc()">÷</button>
+        <button type="button" class="calc-btn" onclick="calcNum('7');fabSyncCalc()">7</button>
+        <button type="button" class="calc-btn" onclick="calcNum('8');fabSyncCalc()">8</button>
+        <button type="button" class="calc-btn" onclick="calcNum('9');fabSyncCalc()">9</button>
+        <button type="button" class="calc-btn op" onclick="calcOp('*');fabSyncCalc()">×</button>
+        <button type="button" class="calc-btn" onclick="calcNum('4');fabSyncCalc()">4</button>
+        <button type="button" class="calc-btn" onclick="calcNum('5');fabSyncCalc()">5</button>
+        <button type="button" class="calc-btn" onclick="calcNum('6');fabSyncCalc()">6</button>
+        <button type="button" class="calc-btn op" onclick="calcOp('-');fabSyncCalc()">−</button>
+        <button type="button" class="calc-btn" onclick="calcNum('1');fabSyncCalc()">1</button>
+        <button type="button" class="calc-btn" onclick="calcNum('2');fabSyncCalc()">2</button>
+        <button type="button" class="calc-btn" onclick="calcNum('3');fabSyncCalc()">3</button>
+        <button type="button" class="calc-btn op" onclick="calcOp('+');fabSyncCalc()">+</button>
+        <button type="button" class="calc-btn" onclick="calcNum('0');fabSyncCalc()">0</button>
+        <button type="button" class="calc-btn" onclick="calcDot();fabSyncCalc()">,</button>
+        <button type="button" class="calc-btn eq" onclick="calcEq();fabSyncCalc()">=</button>
+      </div>`;
+  }else{
+    const sumList=list=>r2(list.reduce((a,v)=>a+v*(parseInt(cashCounts[String(v)]||0,10)||0),0));
+    const totCounted=r2(sumList(DENOMS_NOTES)+sumList(DENOMS_COINS));
+    const diff=r2(totCounted-totalPhysicalCash());
+    body.innerHTML=`
+      <div class="kv"><span>Contato adesso</span><b class="big pos">${eur(totCounted)}</b></div>
+      <div class="kv mut"><span>Nell'app: ${eur(totalPhysicalCash())}</span><b class="${Math.abs(diff)<0.05?'pos':diff>0?'pos':'neg'}">${Math.abs(diff)<0.05?'✅ Quadra!':(diff>0?'+':'')+eur(diff)}</b></div>
+      <div class="btns" style="margin-bottom:8px">
+        <button type="button" class="sm pri" onclick="toggleFabPopup(false);switchSec('conta','💵 Conta Banconote & Monete')">Apri pagina intera</button>
+        <button type="button" class="sm bad" onclick="resetCashCounter();fabTab('conta')">Azzera</button>
+      </div>
+      ${[...DENOMS_NOTES,...DENOMS_COINS].map(v=>{
+        const q=parseInt(cashCounts[String(v)]||0,10)||0;
+        return `<div class="den-row"><span><b>${v>=1?v+' €':eur(v)}</b></span><div class="den-ctrl"><button type="button" class="sm" onclick="stepDenom(${v},-1);fabTab('conta')">−</button><b style="min-width:24px;text-align:center">${q}</b><button type="button" class="sm ok" onclick="stepDenom(${v},1);fabTab('conta')">+</button></div></div>`;
+      }).join('')}`;
+  }
+}
+function fabSyncCalc(){
+  if($('fCalcExpr')&&$('calcExpr'))$('fCalcExpr').textContent=$('calcExpr').textContent;
+  if($('fCalcVal')&&$('calcVal'))$('fCalcVal').textContent=$('calcVal').textContent;
+}
 function openToolsFab(){
-  const onCalc=document.querySelector('#calc.on');
-  if(onCalc)switchSec('conta','💵 Conta Banconote & Monete');
-  else switchSec('calc','🧮 Calcolatrice');
+  toggleFabPopup();
 }
 function moveExtraCashToMain(){
   const cashExtras=(D.initialFunds||[]).filter(f=>f.channel==='cash' && f.amount>0);
