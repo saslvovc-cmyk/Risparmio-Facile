@@ -1442,7 +1442,7 @@ function render(){catOptions();const t=today();
     }
   }
 
-  // Hero Cards colorate (6 card responsive: 2 colonne su telefono, 3 su PC)
+  // Hero Cards colorate: i 3 Conti (Contanti, Poste, UniCredit) + Totale 3 Conti + Margine + Fondi + Entrate/Uscite
   if($('sitHeroBox')){
     const incMonth=r2(D.income.filter(i=>i.done && (i.date||'').startsWith(m)).reduce((a,i)=>a+i.amount,0));
     const postaBal=r2(+D.settings.posta||0), uniBal=r2(+D.settings.unicredit||0);
@@ -1451,17 +1451,27 @@ function render(){catOptions();const t=today();
       <div class="hero-card ${bal<0?'hero-bad':'hero-ok'} clickable" onclick="switchSec('patrimonio','🏛️ Conti & Trasferimenti')">
         <div class="hero-lbl">💵 Contanti (Principale)</div>
         <div class="hero-val">${eur(bal)}</div>
-        <div class="hero-sub">${funds>0?'Liberi dai fondi: '+eur(r2(bal-funds)):'Conto operativo spese'}</div>
+        <div class="hero-sub">${funds>0?'Liberi dai fondi: '+eur(r2(bal-funds)):'Conto principale spese'}</div>
+      </div>
+      <div class="hero-card hero-blue clickable" onclick="switchSec('patrimonio','🏛️ Conti & Trasferimenti')">
+        <div class="hero-lbl">🏤 Poste / Postepay</div>
+        <div class="hero-val">${eur(postaBal)}</div>
+        <div class="hero-sub">Tocca per trasferire / modificare</div>
+      </div>
+      <div class="hero-card hero-slate clickable" onclick="switchSec('patrimonio','🏛️ Conti & Trasferimenti')">
+        <div class="hero-lbl">🏦 UniCredit</div>
+        <div class="hero-val">${eur(uniBal)}</div>
+        <div class="hero-sub">Tocca per trasferire / modificare</div>
+      </div>
+      <div class="hero-card hero-ok clickable" onclick="switchSec('patrimonio','🏛️ Conti & Trasferimenti')">
+        <div class="hero-lbl">💎 Totale 3 Conti</div>
+        <div class="hero-val">${eur(all3Total)}</div>
+        <div class="hero-sub">Contanti + Poste + UniCredit</div>
       </div>
       <div class="hero-card ${margin<0?'hero-bad':'hero-blue'}">
         <div class="hero-lbl">🎯 Margine Libero</div>
         <div class="hero-val">${eur(margin)}</div>
         <div class="hero-sub">Dopo cibo, fondi e scadenze</div>
-      </div>
-      <div class="hero-card hero-slate clickable" onclick="switchSec('patrimonio','🏛️ Conti & Trasferimenti')">
-        <div class="hero-lbl">💎 Totale 3 Conti</div>
-        <div class="hero-val">${eur(all3Total)}</div>
-        <div class="hero-sub">Poste: ${eur(postaBal)} · UniCredit: ${eur(uniBal)}</div>
       </div>
       <div class="hero-card hero-purp clickable" onclick="switchSec('fondi','🐷 Fondi di Accantonamento')">
         <div class="hero-lbl">🐷 Fondi Accantonati</div>
