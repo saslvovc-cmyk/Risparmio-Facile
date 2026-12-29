@@ -83,7 +83,14 @@ dialog::backdrop{background:#0009}
 .fab-popup.open{display:flex}
 .fab-head{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--hdr);color:#fff}
 .fab-body{overflow-y:auto;padding:10px}
-@media(max-width:640px){.hero-grid{grid-template-columns:1fr 1fr;gap:8px}.hero-val{font-size:18px}.grid{grid-template-columns:1fr}}
+body.cards-sm .hero-card{padding:8px 10px}
+body.cards-sm .hero-val{font-size:16px}
+body.cards-sm .hero-lbl{font-size:11px;margin-bottom:2px}
+body.cards-sm .hero-sub{display:none}
+body.cards-lg .hero-card{padding:18px 16px}
+body.cards-lg .hero-val{font-size:25px}
+body.cards-lg .hero-lbl{font-size:13px}
+@media(max-width:640px){.hero-grid{grid-template-columns:1fr 1fr;gap:8px}.hero-val{font-size:18px}body.cards-sm .hero-val{font-size:15px}body.cards-lg .hero-val{font-size:22px}.grid{grid-template-columns:1fr}}
 .alert-banner{background:linear-gradient(135deg,#b45309,#d97706);color:#fff;border-radius:12px;padding:11px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
 .alert-banner.bad{background:linear-gradient(135deg,#991b1b,#dc2626)}
 .quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
@@ -110,6 +117,7 @@ dialog::backdrop{background:#0009}
 <header>
   <h1><span class="logo-ico">💰</span>RISPARMIO GUIDATO</h1>
   <div style="display:flex;align-items:center;gap:6px">
+    <button type="button" class="sm" id="cardSizeBtn" onclick="cycleCardSize()" title="Dimensione card: Compatta / Normale / Grande">📐</button>
     <button type="button" class="sm" id="themeBtn" onclick="toggleTheme()" title="Cambia tema chiaro/scuro">☀️</button>
     <span id="syncBadge" class="tag t-warn" onclick="openSyncPanel()">☁️ Attiva Cloud Automatico</span>
   </div>
@@ -142,6 +150,33 @@ dialog::backdrop{background:#0009}
       Quando prelevi i <b>100 € da Posta</b> o i <b>28 € da UniCredit</b>, premi <b>“🏧 Preleva in Contanti”</b>: il saldo della carta scende a zero e quei contanti si aggiungono subito alla tua <b>Cassa Operativa per le spese</b>!
     </div>
     <div id="accountsBox" style="margin-bottom:14px"></div>
+
+    <h3>🔄 Trasferisci tra i 3 Conti (Contanti ↔ Poste ↔ UniCredit)</h3>
+    <form id="trForm" style="margin-bottom:14px">
+      <div class="grid">
+        <label>Da quale conto?
+          <select name="from">
+            <option value="posta">🏤 Poste / Postepay</option>
+            <option value="unicredit">🏦 UniCredit</option>
+            <option value="cash">💵 Contanti (Principale)</option>
+          </select>
+        </label>
+        <label>A quale conto?
+          <select name="to">
+            <option value="cash">💵 Contanti (Principale)</option>
+            <option value="posta">🏤 Poste / Postepay</option>
+            <option value="unicredit">🏦 UniCredit</option>
+          </select>
+        </label>
+      </div>
+      <div class="grid">
+        <label>Importo €<input name="amount" inputmode="decimal" required placeholder="es. 100,00"></label>
+        <label>Data<input name="date" type="date" required></label>
+      </div>
+      <label>Nota (facoltativa)<input name="note" placeholder="es. Prelievo Postamat, versamento su UniCredit..."></label>
+      <button class="pri" type="submit">🔄 Esegui Trasferimento</button>
+    </form>
+    <div id="trList" style="margin-bottom:14px"></div>
 
     <h3>Registra un nuovo Prelievo in Contanti</h3>
     <form id="wdForm">
@@ -259,7 +294,16 @@ dialog::backdrop{background:#0009}
         <label>Importo €<input name="amount" inputmode="decimal" required></label>
         <label>Data<input name="date" type="date" required></label>
       </div>
-      <label>Categoria<select name="category" class="catSel"></select></label>
+      <div class="grid">
+        <label>Categoria<select name="category" class="catSel"></select></label>
+        <label>Conto di pagamento
+          <select name="account">
+            <option value="cash" selected>💵 Contanti (Principale)</option>
+            <option value="posta">🏤 Poste / Postepay</option>
+            <option value="unicredit">🏦 UniCredit</option>
+          </select>
+        </label>
+      </div>
       <label>Nota (facoltativa)<input name="name" placeholder="es. supermercato"></label>
       <button class="pri" type="submit">Aggiungi</button>
     </form>
@@ -690,20 +734,21 @@ const PERIODS={
 const periodLabel=r=>{for(const k in PERIODS){const p=PERIODS[k];if(p.every==r.every&&p.unit==r.unit)return p.label}return 'Ogni '+r.every+' '+({days:'giorni',weeks:'settimane',months:'mesi',years:'anni'}[r.unit]||r.unit)};
 
 const DEF_CATS=['Alimentari','Casa','Bollette','Trasporti','Salute','Abbonamenti','Rate','Varie'];
-function blank(){return{expense:[],income:[],rules:[],cats:DEF_CATS.map(n=>({name:n,archived:false})),moves:[],withdrawals:[],initialFunds:[],loans:[],patrimonioV3:false,settings:{start:0,priorCash:1149,posta:8,unicredit:3,cashOnHand:1940,food:150,cushion:250,horizon:7,autoFund:false},updatedAt:0}}
+function blank(){return{expense:[],income:[],rules:[],cats:DEF_CATS.map(n=>({name:n,archived:false})),moves:[],withdrawals:[],initialFunds:[],loans:[],transfers:[],patrimonioV3:false,settings:{start:0,priorCash:1149,posta:8,unicredit:3,cashOnHand:1940,food:150,cushion:250,horizon:7,autoFund:false},updatedAt:0}}
 let D;
 function load(){try{D=JSON.parse(localStorage.getItem(KEY))||null}catch{D=null}
   if(!D){D=blank();try{const old=JSON.parse(localStorage.getItem('risparmioGuidato')||'null');if(old)D=normalize(old)}catch{}}
   D=normalize(D)}
 function normalize(x){const b=blank();x={...b,...x};x.settings={...b.settings,...(x.settings||{})};
   x.updatedAt=+x.updatedAt||0;
-  x.expense=(x.expense||[]).map(e=>({id:e.id||uid(),name:e.name||'',amount:+e.amount||0,date:e.date||today(),category:e.category||'Varie',priority:e.priority??1,done:!!e.done,paidDate:e.paidDate||(e.done?e.date:''),paidAmount:e.paidAmount??(e.done?e.amount:null),ruleId:e.ruleId||null,noPaidDate:e.done&&!e.paidDate}));
+  x.expense=(x.expense||[]).map(e=>({id:e.id||uid(),name:e.name||'',amount:+e.amount||0,date:e.date||today(),category:e.category||'Varie',priority:e.priority??1,done:!!e.done,paidDate:e.paidDate||(e.done?e.date:''),paidAmount:e.paidAmount??(e.done?e.amount:null),ruleId:e.ruleId||null,account:e.account||'cash',noPaidDate:e.done&&!e.paidDate}));
   x.income=(x.income||[]).map(i=>({id:i.id||uid(),name:i.name||'Entrata',amount:+i.amount||0,date:i.date||today(),done:!!i.done,dest:i.dest||'history'}));
   x.rules=(x.rules||[]).map(r=>({active:true,end:'',fund:false,margin:0,...r,id:r.id||uid(),every:+r.every||1,unit:r.unit||'months'}));
   x.moves=(x.moves||[]).map(m=>({...m,id:m.id||uid(),amount:+m.amount||0}));
   x.withdrawals=(x.withdrawals||[]).map(w=>({id:w.id||uid(),name:w.name||'Prelievo contanti',amount:+w.amount||0,date:w.date||today(),from:w.from||'entrate'}));
   x.initialFunds=(x.initialFunds||[]).map(f=>({id:f.id||uid(),name:f.name||'Disponibilità preesistente',amount:+f.amount||0,date:f.date||today(),channel:f.channel==='cash'?'cash':'bank',note:f.note||''}));
   x.loans=(x.loans||[]).map(l=>({id:l.id||uid(),person:String(l.person||'Persona').trim(),type:l.type==='repay'?'repay':'loan',amount:+l.amount||0,date:l.date||today(),affectCash:l.affectCash!==undefined?!!l.affectCash:(l.type==='repay'),note:l.note||''}));
+  x.transfers=(x.transfers||[]).map(tr=>({id:tr.id||uid(),from:tr.from||'posta',to:tr.to||'cash',amount:+tr.amount||0,date:tr.date||today(),note:tr.note||''}));
   x.cats=(x.cats||[]).map(c=>typeof c=='string'?{name:c,archived:false}:c);
   const used=new Set([...x.expense,...x.rules].map(e=>e.category));used.forEach(n=>{if(n&&!x.cats.some(c=>c.name==n))x.cats.push({name:n,archived:true})});
 
@@ -1231,11 +1276,18 @@ function loansResidualTotal(){
   return r2(loansByPerson().reduce((a,p)=>a+p.residual,0));
 }
 
-// 5) Saldo Cassa Spese (Contanti da Prelievi per gestione spese e tutto il resto = Prelievi - Spese pagate + Effetto cassa prestiti)
-//    I Contanti Precedenti (1.149€) restano separati e non vengono intaccati dalle spese correnti!
+function transferCashEffect(){
+  return r2((D.transfers||[]).reduce((a,tr)=>{
+    if(tr.to==='cash')return a+(+tr.amount||0);
+    if(tr.from==='cash')return a-(+tr.amount||0);
+    return a;
+  },0));
+}
+
+// 5) Saldo Contante Principale (esclude spese pagate con Poste/UniCredit, include trasferimenti verso/da Contanti)
 function balance(){
-  const out=D.expense.filter(e=>e.done).reduce((a,e)=>a+(e.paidAmount??e.amount),0);
-  return r2(withdrawalsTotal()-out+loanCashEffect());
+  const out=D.expense.filter(e=>e.done && (e.account||'cash')==='cash').reduce((a,e)=>a+(e.paidAmount??e.amount),0);
+  return r2(withdrawalsTotal()-out+loanCashEffect()+transferCashEffect());
 }
 
 // 6) Totale Contanti Fisici in mano (Cassa Spese da Prelievi + Contanti Precedenti separati)
@@ -1393,26 +1445,28 @@ function render(){catOptions();const t=today();
   // Hero Cards colorate (6 card responsive: 2 colonne su telefono, 3 su PC)
   if($('sitHeroBox')){
     const incMonth=r2(D.income.filter(i=>i.done && (i.date||'').startsWith(m)).reduce((a,i)=>a+i.amount,0));
+    const postaBal=r2(+D.settings.posta||0), uniBal=r2(+D.settings.unicredit||0);
+    const all3Total=r2(bal+postaBal+uniBal);
     $('sitHeroBox').innerHTML=`
-      <div class="hero-card ${bal<0?'hero-bad':'hero-ok'} clickable" onclick="switchSec('patrimonio','🏛️ Contanti & Patrimonio')">
-        <div class="hero-lbl">💵 Contante Effettivo</div>
+      <div class="hero-card ${bal<0?'hero-bad':'hero-ok'} clickable" onclick="switchSec('patrimonio','🏛️ Conti & Trasferimenti')">
+        <div class="hero-lbl">💵 Contanti (Principale)</div>
         <div class="hero-val">${eur(bal)}</div>
-        <div class="hero-sub">Totale contanti: ${eur(totalPhysicalCash())}</div>
+        <div class="hero-sub">${funds>0?'Liberi dai fondi: '+eur(r2(bal-funds)):'Conto operativo spese'}</div>
       </div>
       <div class="hero-card ${margin<0?'hero-bad':'hero-blue'}">
         <div class="hero-lbl">🎯 Margine Libero</div>
         <div class="hero-val">${eur(margin)}</div>
         <div class="hero-sub">Dopo cibo, fondi e scadenze</div>
       </div>
+      <div class="hero-card hero-slate clickable" onclick="switchSec('patrimonio','🏛️ Conti & Trasferimenti')">
+        <div class="hero-lbl">💎 Totale 3 Conti</div>
+        <div class="hero-val">${eur(all3Total)}</div>
+        <div class="hero-sub">Poste: ${eur(postaBal)} · UniCredit: ${eur(uniBal)}</div>
+      </div>
       <div class="hero-card hero-purp clickable" onclick="switchSec('fondi','🐷 Fondi di Accantonamento')">
         <div class="hero-lbl">🐷 Fondi Accantonati</div>
         <div class="hero-val">${eur(funds)}</div>
         <div class="hero-sub">Tocca per gestire / consigli</div>
-      </div>
-      <div class="hero-card ${overdue>0?'hero-warn':'hero-slate'} clickable" onclick="switchSec('dapagare','📅 Da pagare')">
-        <div class="hero-lbl">📅 Prossime Scadenze</div>
-        <div class="hero-val">${eur(dueTot)}</div>
-        <div class="hero-sub">${overdue>0?'Scadute: '+eur(overdue):'Prima della prossima entrata'}</div>
       </div>
       <div class="hero-card hero-ok clickable" onclick="switchSec('entrate','💰 Entrate')">
         <div class="hero-lbl">⬇️ Entrate del Mese</div>
@@ -1467,8 +1521,9 @@ function render(){catOptions();const t=today();
   const g={};paid.forEach(e=>(g[e.paidDate]=g[e.paidDate]||[]).push(e));
   $('fTot').textContent=eur(paid.reduce((a,e)=>a+(e.paidAmount??e.amount),0));
   $('days').innerHTML=Object.keys(g).sort().reverse().map(d=>{const L=g[d],tot=L.reduce((a,e)=>a+(e.paidAmount??e.amount),0),open=openDays.has(d);
+    const accTag=a=>a==='posta'?' <span class="tag t-blue">🏤 Poste</span>':a==='unicredit'?' <span class="tag t-blue">🏦 UniCredit</span>':'';
     return`<div class="row day" onclick="toggleDay('${d}')"><div><span class="arr">${open?'▼':'▶'}</span><b>${d==t?'Oggi, ':''}${fmtD(d)}</b></div><div><b>${eur(tot)}</b> <span class="mut">· ${L.length} spes${L.length==1?'a':'e'}</span></div></div>
-    ${open?'<div class="det">'+L.map(e=>`<div class="row it ok"><div>${esc(e.category)}${e.name?' – '+esc(e.name):''}${e.ruleId||e.origDate?' <span class="tag t-blue">scadenza '+fmtD(e.date)+'</span>':''}${e.noPaidDate?' <span class="tag t-warn">data da verificare</span>':''}</div><div class="btns"><b>${eur(e.paidAmount??e.amount)}</b><button class="sm" onclick="editPaid('${e.id}')">Modifica</button><button class="sm bad" onclick="delExp('${e.id}')">X</button></div></div>`).join('')+'</div>':''}`}).join('')||'<div class="mut">Nessuna spesa registrata in questo periodo.</div>';
+    ${open?'<div class="det">'+L.map(e=>`<div class="row it ok"><div>${esc(e.category)}${e.name?' – '+esc(e.name):''}${accTag(e.account)}${e.ruleId||e.origDate?' <span class="tag t-blue">scadenza '+fmtD(e.date)+'</span>':''}${e.noPaidDate?' <span class="tag t-warn">data da verificare</span>':''}</div><div class="btns"><b>${eur(e.paidAmount??e.amount)}</b><button class="sm" onclick="editPaid('${e.id}')">Modifica</button><button class="sm bad" onclick="delExp('${e.id}')">X</button></div></div>`).join('')+'</div>':''}`}).join('')||'<div class="mut">Nessuna spesa registrata in questo periodo.</div>';
 
   // Da pagare
   const[from,to]=viewRange();$('vCustom').style.display=$('vPer').value=='custom'?'grid':'none';
@@ -1870,6 +1925,24 @@ function renderPatrimonio(){
       </div>
     `).join('');
     $('wdList').innerHTML=wRows||'<div class="mut">Nessun prelievo registrato.</div>';
+  }
+
+  // Storico Trasferimenti tra i 3 conti
+  if($('trList')){
+    const accNm=a=>({cash:'💵 Contanti',posta:'🏤 Poste',unicredit:'🏦 UniCredit'}[a]||a);
+    const tRows=(D.transfers||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)).map(tr=>`
+      <div class="row it blue">
+        <div>
+          <b>${accNm(tr.from)} → ${accNm(tr.to)}</b>
+          <div class="mut">${fmtD(tr.date)}${tr.note?' · '+esc(tr.note):''}</div>
+        </div>
+        <div class="btns">
+          <b>${eur(tr.amount)}</b>
+          <button class="sm bad" type="button" onclick="delTransfer('${tr.id}')">X</button>
+        </div>
+      </div>
+    `).join('');
+    $('trList').innerHTML=tRows||'<div class="mut">Nessun trasferimento registrato tra i conti.</div>';
   }
 
   // Riquadro Contanti Precedenti (gestiti separatamente)
@@ -2323,10 +2396,16 @@ const catOpts=()=>D.cats.filter(c=>!c.archived).map(c=>[c.name,c.name]);
 const prOpts=[['1','Necessaria'],['0','Facoltativa']];
 
 // Azioni spese
-function pay(id){const e=D.expense.find(x=>x.id==id);const fr=e.ruleId&&D.rules.find(r=>r.id==e.ruleId&&r.fund);const fb=fr?Math.max(0,fundBal(fr.id)):0;ask('Segna pagata: '+esc(e.name)+(fr?'<div class="mut">Nel fondo: '+eur(fb)+'. L’importo viene preso prima dal fondo, il resto dal saldo.</div>':''),[{label:'Importo effettivo €',name:'a',value:String(e.amount).replace('.',',')},{label:'Data pagamento',name:'d',type:'date',value:today()}],v=>{
-  change(d=>{if(!dateOK(v.d))throw Error('Data non valida.');const x=d.expense.find(y=>y.id==id);x.paidAmount=cash(v.a);x.paidDate=v.d;x.done=true;x.noPaidDate=false;
+const accOpts=[['cash','💵 Contanti (Principale)'],['posta','🏤 Poste / Postepay'],['unicredit','🏦 UniCredit']];
+function applyAccountDelta(d,acc,delta){
+  if(acc==='posta')d.settings.posta=r2((+d.settings.posta||0)+delta);
+  else if(acc==='unicredit')d.settings.unicredit=r2((+d.settings.unicredit||0)+delta);
+}
+function pay(id){const e=D.expense.find(x=>x.id==id);const fr=e.ruleId&&D.rules.find(r=>r.id==e.ruleId&&r.fund);const fb=fr?Math.max(0,fundBal(fr.id)):0;ask('Segna pagata: '+esc(e.name)+(fr?'<div class="mut">Nel fondo: '+eur(fb)+'. L’importo viene preso prima dal fondo, il resto dal conto scelto.</div>':''),[{label:'Importo effettivo €',name:'a',value:String(e.amount).replace('.',',')},{label:'Data pagamento',name:'d',type:'date',value:today()},{label:'Conto di pagamento',name:'acc',type:'select',options:accOpts,value:e.account||'cash'}],v=>{
+  change(d=>{if(!dateOK(v.d))throw Error('Data non valida.');const x=d.expense.find(y=>y.id==id);x.paidAmount=cash(v.a);x.paidDate=v.d;x.account=v.acc||'cash';x.done=true;x.noPaidDate=false;
+    if(x.account!=='cash')applyAccountDelta(d,x.account,-x.paidAmount);
     if(fr){const use=r2(Math.min(x.paidAmount,Math.max(0,fundBal(fr.id))));if(use>0)d.moves.push({id:uid(),ruleId:fr.id,type:'use',amount:use,date:v.d,expId:x.id,note:'Pagamento scadenza '+fmtD(x.date)});
-      const rest=r2(x.paidAmount-use);say(use?('Pagato: '+eur(use)+' dal fondo'+(rest>0?', '+eur(rest)+' dal saldo':'')+'.'):'Fondo vuoto: pagato dal saldo.')}
+      const rest=r2(x.paidAmount-use);say(use?('Pagato: '+eur(use)+' dal fondo'+(rest>0?', '+eur(rest)+' dal conto':'')+'.'):'Fondo vuoto: pagato dal conto.')}
     else say('Pagamento registrato in “Spese fatte”.')})})}
 function editDue(id){
   const e=D.expense.find(x=>x.id==id);
@@ -2389,8 +2468,13 @@ function editDue(id){
     })
   );
 }
-function editPaid(id){const e=D.expense.find(x=>x.id==id);ask('Modifica spesa',[{label:'Nota',name:'n',value:e.name},{label:'Importo €',name:'a',value:String(e.paidAmount??e.amount).replace('.',',')},{label:'Data pagamento',name:'d',type:'date',value:e.paidDate},{label:'Categoria',name:'c',type:'select',options:catOpts(),value:e.category},{label:'Stato',name:'s',type:'select',options:[['1','Pagata'],['0','Riporta in “Da pagare”']],value:'1'}],v=>
-  change(d=>{const x=d.expense.find(y=>y.id==id);if(v.s=='0'){x.done=false;x.paidDate='';x.paidAmount=null;d.moves=d.moves.filter(m=>m.expId!=x.id);return}if(!dateOK(v.d))throw Error('Data non valida.');Object.assign(x,{name:v.n.trim(),paidAmount:cash(v.a),date:x.ruleId||x.origDate?x.date:v.d,paidDate:v.d,category:v.c,noPaidDate:false});if(!x.ruleId&&!x.origDate)x.amount=x.paidAmount}))}
+function editPaid(id){const e=D.expense.find(x=>x.id==id);ask('Modifica spesa',[{label:'Nota',name:'n',value:e.name},{label:'Importo €',name:'a',value:String(e.paidAmount??e.amount).replace('.',',')},{label:'Data pagamento',name:'d',type:'date',value:e.paidDate},{label:'Categoria',name:'c',type:'select',options:catOpts(),value:e.category},{label:'Conto di pagamento',name:'acc',type:'select',options:accOpts,value:e.account||'cash'},{label:'Stato',name:'s',type:'select',options:[['1','Pagata'],['0','Riporta in “Da pagare”']],value:'1'}],v=>
+  change(d=>{const x=d.expense.find(y=>y.id==id);const oldAmt=+(x.paidAmount??x.amount)||0;const oldAcc=x.account||'cash';
+    if(oldAcc!=='cash')applyAccountDelta(d,oldAcc,oldAmt);
+    if(v.s=='0'){x.done=false;x.paidDate='';x.paidAmount=null;x.account='cash';d.moves=d.moves.filter(m=>m.expId!=x.id);return}
+    if(!dateOK(v.d))throw Error('Data non valida.');const newAmt=cash(v.a);const newAcc=v.acc||'cash';
+    if(newAcc!=='cash')applyAccountDelta(d,newAcc,-newAmt);
+    Object.assign(x,{name:v.n.trim(),paidAmount:newAmt,date:x.ruleId||x.origDate?x.date:v.d,paidDate:v.d,category:v.c,account:newAcc,noPaidDate:false});if(!x.ruleId&&!x.origDate)x.amount=x.paidAmount}))}
 function delExp(id){
   const e=D.expense.find(y=>y.id==id);
   if(!e)return;
@@ -2421,6 +2505,7 @@ function delExp(id){
   }
   if(!confirm('Eliminare questa voce?'))return;
   change(d=>{
+    if(e.done && (e.account||'cash')!=='cash')applyAccountDelta(d,e.account,+(e.paidAmount??e.amount)||0);
     if(e.ruleId){const r=d.rules.find(r=>r.id==e.ruleId);if(r){r.skip=r.skip||[];r.skip.push(e.origDate||e.date)}}
     d.moves=d.moves.filter(m=>m.expId!=id);
     d.expense=d.expense.filter(y=>y.id!=id);
@@ -2429,7 +2514,9 @@ function delExp(id){
 
 $('spForm').onsubmit=e=>{e.preventDefault();const f=e.target.elements;
   if(change(d=>{if(!dateOK(f.date.value))throw Error('Data non valida.');const a=cash(f.amount.value);if(!a)throw Error('Inserisci un importo.');
-    d.expense.push({id:uid(),name:f.name.value.trim(),amount:a,date:f.date.value,category:f.category.value,priority:1,done:true,paidDate:f.date.value,paidAmount:a,ruleId:null})})){
+    const acc=f.account?f.account.value:'cash';
+    if(acc!=='cash')applyAccountDelta(d,acc,-a);
+    d.expense.push({id:uid(),name:f.name.value.trim(),amount:a,date:f.date.value,category:f.category.value,priority:1,done:true,paidDate:f.date.value,paidAmount:a,account:acc,ruleId:null})})){
     openDays.add(f.date.value);f.amount.value='';f.name.value='';say('Spesa aggiunta e sincronizzata!')}};
 
 // Quando si seleziona un periodo lungo (2, 3, 4, 6, 12 mesi), propone automaticamente "Sì, crea un fondo" e mostra la quota mensile!
@@ -3181,6 +3268,54 @@ function moveExtraCashToMain(){
   });
 }
 
+const CARD_SIZE_KEY='risparmioGuidato_cardSize';
+function applyCardSize(sz){
+  document.body.classList.remove('cards-sm','cards-lg');
+  if(sz==='sm')document.body.classList.add('cards-sm');
+  else if(sz==='lg')document.body.classList.add('cards-lg');
+}
+function cycleCardSize(){
+  const cur=localStorage.getItem(CARD_SIZE_KEY)||'md';
+  const next=cur==='md'?'sm':cur==='sm'?'lg':'md';
+  localStorage.setItem(CARD_SIZE_KEY,next);
+  applyCardSize(next);
+  say('Dimensione card: '+({sm:'Compatta',md:'Normale',lg:'Grande'}[next]));
+}
+applyCardSize(localStorage.getItem(CARD_SIZE_KEY)||'md');
+
+$('trForm').onsubmit=e=>{
+  e.preventDefault();
+  const f=e.target.elements;
+  if(change(d=>{
+    if(!dateOK(f.date.value))throw Error('Data non valida.');
+    const amt=cash(f.amount.value);
+    if(!amt)throw Error('Inserisci un importo maggiore di zero.');
+    const fr=f.from.value, to=f.to.value;
+    if(fr===to)throw Error('Scegli due conti diversi per il trasferimento.');
+    if(fr==='posta')d.settings.posta=r2((+d.settings.posta||0)-amt);
+    else if(fr==='unicredit')d.settings.unicredit=r2((+d.settings.unicredit||0)-amt);
+    if(to==='posta')d.settings.posta=r2((+d.settings.posta||0)+amt);
+    else if(to==='unicredit')d.settings.unicredit=r2((+d.settings.unicredit||0)+amt);
+    d.transfers.push({id:uid(),from:fr,to:to,amount:amt,date:f.date.value,note:f.note.value.trim()});
+  })){
+    e.target.reset();
+    f.date.value=today();
+    say('🔄 Trasferimento registrato!');
+  }
+};
+function delTransfer(id){
+  const tr=(D.transfers||[]).find(x=>x.id==id);
+  if(!tr || !confirm('Annullare questo trasferimento di '+eur(tr.amount)+'?'))return;
+  change(d=>{
+    if(tr.from==='posta')d.settings.posta=r2((+d.settings.posta||0)+tr.amount);
+    else if(tr.from==='unicredit')d.settings.unicredit=r2((+d.settings.unicredit||0)+tr.amount);
+    if(tr.to==='posta')d.settings.posta=r2((+d.settings.posta||0)-tr.amount);
+    else if(tr.to==='unicredit')d.settings.unicredit=r2((+d.settings.unicredit||0)-tr.amount);
+    d.transfers=d.transfers.filter(x=>x.id!=id);
+    say('Trasferimento annullato.');
+  });
+}
+
 ['vPer','vFrom','vTo','fMonth','fCat','stRange','stMonth'].forEach(id=>$(id).onchange=render);
 
 // Avvio
@@ -3188,7 +3323,7 @@ load();
 $('fMonth').value=today().slice(0,7);
 $('stMonth').value=today().slice(0,7);
 $('spForm').elements.date.value=today();$('ruleForm').elements.start.value=today();$('inForm').elements.date.value=today();
-$('wdForm').elements.date.value=today();$('initFundForm').elements.date.value=today();$('loanForm').elements.date.value=today();
+$('wdForm').elements.date.value=today();$('trForm').elements.date.value=today();$('initFundForm').elements.date.value=today();$('loanForm').elements.date.value=today();
 $('vFrom').value=today();$('vTo').value=addDays(today(),30);
 generate();
 localStorage.setItem(KEY,JSON.stringify(D));
